@@ -43,7 +43,7 @@ Tanpa `make` (macOS / Linux):
 ```bash
 sh gradlew build installDist
 ./build/install/nangor-blast/bin/nangor-blast
-``
+```
 
 ## Daftar Fitur
 
