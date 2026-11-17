@@ -1,25 +1,26 @@
-# Makefile Nangor Blast - singkatan perintah compile & jalankan program.
-# Pemakaian: make build | make run | make clean
+# Makefile Nangor Blast - singkatan perintah build & run (memanggil Gradle).
+# Pemakaian: make build | make run | make test | make clean
 
-SRC  := src
-OUT  := bin
-MAIN := com.nangorblast.Main
+ifeq ($(OS),Windows_NT)
+	GRADLE := gradlew.bat
+	APP := build\install\nangor-blast\bin\nangor-blast.bat
+else
+	GRADLE := sh ./gradlew
+	APP := ./build/install/nangor-blast/bin/nangor-blast
+endif
 
-.PHONY: all build run clean
+.PHONY: all build run test clean
 
 all: build
 
-# Compile mulai dari Main.java; class lain yang dipakai ikut di-compile otomatis (-sourcepath).
 build:
-	javac -encoding UTF-8 -d $(OUT) -sourcepath $(SRC) $(SRC)/com/nangorblast/Main.java
+	$(GRADLE) build installDist
 
 run: build
-	java -cp $(OUT) $(MAIN)
+	$(APP)
 
-# Hapus hasil compile (Windows pakai rmdir, Mac/Linux pakai rm).
+test:
+	$(GRADLE) test
+
 clean:
-ifeq ($(OS),Windows_NT)
-	if exist $(OUT) rmdir /s /q $(OUT)
-else
-	rm -rf $(OUT)
-endif
+	$(GRADLE) clean
