@@ -3,8 +3,8 @@ package com.nangorblast.core;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Event bus sederhana (pattern Observer). Generik: subscriber mendaftar per tipe event.
@@ -14,7 +14,7 @@ import org.slf4j.LoggerFactory;
  * di dalam callback. Exception di satu subscriber tidak menghentikan subscriber lain.
  */
 public class EventBus {
-    private static final Logger log = LoggerFactory.getLogger(EventBus.class);
+    private static final Logger log = Logger.getLogger(EventBus.class.getName());
 
     private record Subscription<E extends GameEvent>(Class<E> type, Consumer<E> handler) {
         void deliver(GameEvent event) {
@@ -37,7 +37,7 @@ public class EventBus {
             try {
                 s.deliver(event);
             } catch (RuntimeException ex) {
-                log.error("Subscriber gagal memproses event {}", event, ex);
+                log.log(Level.SEVERE, "Subscriber gagal memproses event " + event, ex);
             }
         }
     }

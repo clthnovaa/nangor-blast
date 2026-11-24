@@ -1,9 +1,18 @@
+# Hasil build Gradle
 build/
 .gradle/
+*.class
+
+# Log program
 logs/
-out/
-bin/
+
+# Pengaturan editor
 .idea/
 *.iml
 .vscode/
-*.class
+out/
+bin/
+
+# File sistem operasi
+.DS_Store
+Thumbs.db

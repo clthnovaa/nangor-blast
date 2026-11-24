@@ -1,37 +1,49 @@
 plugins {
-    java
     application
 }
 
 group = "com.nangorblast"
 version = "1.0.0"
 
-java {
-    toolchain {
-        languageVersion.set(JavaLanguageVersion.of(21))
-    }
-}
-
 repositories {
     mavenCentral()
 }
 
 dependencies {
-    implementation("com.googlecode.lanterna:lanterna:3.1.1")
-    implementation("org.slf4j:slf4j-api:2.0.13")
-    runtimeOnly("ch.qos.logback:logback-classic:1.5.6")
+    // Lanterna: membaca tombol keyboard real-time & menggambar di terminal
+    implementation("com.googlecode.lanterna:lanterna:3.1.3")
 
-    testImplementation(platform("org.junit:junit-bom:5.10.2"))
+    // JUnit 5: untuk unit test
+    testImplementation(platform("org.junit:junit-bom:5.11.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-application {
-    mainClass.set("com.nangorblast.Main")
-    // Dijalankan dari root repo (lewat `make run`) supaya path config/ ketemu.
-    applicationDefaultJvmArgs = listOf("-Dlogback.configurationFile=config/logback.xml")
+    // Kode di-compile untuk Java 21 dengan encoding UTF-8
+tasks.withType<JavaCompile>().configureEach {
+    options.release.set(21)
+    options.encoding = "UTF-8"
 }
 
+// Isi folder config/ (mis. file map) ikut dimuat sebagai resource program
+sourceSets {
+    main {
+        resources.srcDir("config")
+    }
+}
+
+// Class yang dijalankan pertama kali
+application {
+    mainClass.set("com.nangorblast.Main")
+}
+
+// Saat "gradlew run": keyboard tersambung ke program, folder kerja = folder proyek
+tasks.named<JavaExec>("run") {
+    standardInput = System.`in`
+    workingDir = rootDir
+}
+
+// Unit test memakai JUnit 5
 tasks.test {
     useJUnitPlatform()
 }

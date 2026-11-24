@@ -19,12 +19,30 @@ Map yang dimainkan: **Green Garden**, dengan boss **Draco**.
 
 ## Cara Menjalankan
 
-Butuh **JDK 21** atau lebih baru (cek dengan `java -version`) dan `make`.
+Butuh **JDK 21** atau lebih baru (cek dengan `java -version`).
+Build pertama butuh internet (Gradle mengunduh dirinya & library otomatis).
+
+Dengan `make`:
 
 ```bash
-make build   # compile program
-make run     # compile lalu jalankan game
-make clean   # hapus hasil compile
+make build # compile program
+make run # compile lalu jalankan game
+make test # jalankan unit test
+make clean # hapus hasil build
+```
+
+Tanpa `make` (Windows):
+
+```bat
+gradlew.bat build installDist
+build\install\nangor-blast\bin\nangor-blast.bat
+```
+
+Tanpa `make` (macOS / Linux):
+
+```bash
+sh gradlew build installDist
+./build/install/nangor-blast/bin/nangor-blast
 ```
 
 ## Daftar Fitur
@@ -43,14 +61,21 @@ Status: ✅ selesai · 🚧 dikerjakan · ⬜ belum
 | F07 | Map Green Garden | ⬜ |
 | F08 | Score | ⬜ |
 | F09 | Game flow: menu, state, proses paralel, game over, pause | ⬜ |
+| B01 | Bonus: GUI | ⬜ |
+| B02 | Bonus: Bomb Kick | ⬜ |
+| B03 | Bonus: Map Maker | ⬜ |
+| B05 | Bonus: Design Pattern | ⬜ |
 
 ## Struktur Repository
 
 ```
-├── src/        kode program (.java)
-├── config/     file konfigurasi yang dimuat program (mis. map)
-├── doc/        dokumen PDF (pembagian tugas, class diagram, buklet)
-├── Makefile    singkatan perintah build & run
-├── context.md  rencana proyek & aturan kode kelompok
+├── src/main/java/   kode program (.java)
+├── src/test/java/   unit test
+├── config/          file konfigurasi yang dimuat program (mis. map)
+├── doc/             dokumen PDF (pembagian tugas, class diagram, buklet)
+├── build.gradle.kts pengaturan build Gradle & library
+├── gradlew          Gradle Wrapper (gradlew.bat untuk Windows)
+├── Makefile         singkatan perintah build & run
+├── context.md       rencana proyek & aturan kode kelompok
 └── README.md
 ```
