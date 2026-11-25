@@ -1,6 +1,8 @@
 package com.nangorblast.entity.player;
 
+import java.util.ArrayDeque;
 import java.util.HashSet;
+import java.util.Queue;
 import java.util.Set;
 
 import com.nangorblast.core.GameConfig;
@@ -8,12 +10,13 @@ import com.nangorblast.core.GameContext;
 import com.nangorblast.entity.DamageSource;
 import com.nangorblast.entity.Damageable;
 import com.nangorblast.entity.Entity;
+import com.nangorblast.entity.Tickable;
 import com.nangorblast.entity.bomb.Bomb;
 import com.nangorblast.entity.enemy.Enemy;
 import com.nangorblast.util.Direction;
 import com.nangorblast.util.Position;
 
-public class Player extends Entity implements Damageable {
+public class Player extends Entity implements Damageable, Tickable {
     private Direction direction = Direction.DOWN;
     private int lives = GameConfig.PLAYER_START_LIVES;
     private int bombCapacity = GameConfig.PLAYER_START_BOMB_CAPACITY;
@@ -24,9 +27,12 @@ public class Player extends Entity implements Damageable {
     private boolean remoteUnlocked = false;
     private long invulnerableTimerMs = 0;
     private final Set<Long> hitActivationIds = new HashSet<>();
+    private final Position spawnPoint;
+    private boolean perluRespawn = false;
 
     public Player(Position start) {
         super(start);
+        spawnPoint = start;
     }
 
     public Direction getDirection() {
@@ -65,25 +71,35 @@ public class Player extends Entity implements Damageable {
         direction = dir;
         Position tujuan = position.move(dir);
 
-        if(!ctx.getMap().isWalkable(tujuan)) {
+        if (!ctx.getMap().isWalkable(tujuan)) {
             return;
         }
-        for(Bomb bomb : ctx.getBombs()) {
-            if(bomb.isActive() && bomb.getPosition().equals(tujuan)) {
-                return;
-            }
+        Bomb bomb = bombDi(tujuan, ctx);
+        if (bomb != null) {
+            // TODO Bomb Kick (B02): bomb.kick(dir) setelah kode Zaidan masuk
+            return;
         }
-        for(Enemy enemy : ctx.getEnemies()) {
-            if(enemy.isAlive() && enemy.getPosition().equals(tujuan)) {
-                return;
-            }
+        if (adaMusuhDi(tujuan, ctx)) {
+            return;
         }
         position = tujuan;
     }
 
     @Override
     public void takeDamage(int amount, DamageSource source) {
-        lives = Math.max(0, lives - 1); 
+        if (invulnerable || perluRespawn || !isAlive()) {
+            return;
+        }
+        if (source != null) {
+            if (hitActivationIds.contains(source.activationId())) {
+                return;
+            }
+            hitActivationIds.add(source.activationId());
+        }
+        lives--;
+        if (isAlive()) {
+            perluRespawn = true;
+        }
     }
 
     @Override
@@ -91,4 +107,64 @@ public class Player extends Entity implements Damageable {
         return lives > 0; 
     }
 
+    @Override 
+    public void update(long deltaMs, GameContext ctx) {
+        if (invulnerable) {
+            invulnerableTimerMs -= deltaMs;
+            if (invulnerableTimerMs <= 0) {
+                invulnerable = false;
+                invulnerableTimerMs = 0;
+            }
+        }
+        if (perluRespawn) {
+            respawn(cariTileKosongTerdekat(ctx));
+            perluRespawn = false;
+        }
+    }
+
+    public void respawn(Position spawn) {
+        position = spawn;
+        invulnerable = true;
+        invulnerableTimerMs = GameConfig.INVULNERABLE_MS;
+    }
+
+    private Position cariTileKosongTerdekat(GameContext ctx) {
+        Queue<Position> antrian = new ArrayDeque<>();
+        Set<Position> sudahDicek = new HashSet<>();
+        antrian.add(spawnPoint);
+        sudahDicek.add(spawnPoint);
+
+        while (!antrian.isEmpty()) {
+            Position p = antrian.poll();
+            if (bombDi(p, ctx) == null && !adaMusuhDi(p, ctx)) {
+                return p;
+            }
+            for (Direction d : Direction.values()) {
+                Position tetangga = p.move(d);
+                if (ctx.getMap().isWalkable(tetangga) && !sudahDicek.contains(tetangga)) {
+                    sudahDicek.add(tetangga);
+                    antrian.add(tetangga);
+                }
+            }
+        }
+        return spawnPoint;
+    }
+
+    private Bomb bombDi(Position p, GameContext ctx) {
+        for (Bomb bomb : ctx.getBombs()) {
+            if (bomb.isActive() && bomb.getPosition().equals(p)) {
+                return bomb;
+            } 
+        }
+        return null;
+    }
+
+    private boolean adaMusuhDi(Position p, GameContext ctx) {
+        for (Enemy enemy : ctx.getEnemies()) {
+            if (enemy.isAlive() && enemy.getPosition().equals(p)) {
+                return true;
+            }
+        }
+        return false;
+    }
 }
