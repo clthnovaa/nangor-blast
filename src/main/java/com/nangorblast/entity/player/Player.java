@@ -4,9 +4,12 @@ import java.util.HashSet;
 import java.util.Set;
 
 import com.nangorblast.core.GameConfig;
+import com.nangorblast.core.GameContext;
 import com.nangorblast.entity.DamageSource;
 import com.nangorblast.entity.Damageable;
 import com.nangorblast.entity.Entity;
+import com.nangorblast.entity.bomb.Bomb;
+import com.nangorblast.entity.enemy.Enemy;
 import com.nangorblast.util.Direction;
 import com.nangorblast.util.Position;
 
@@ -56,6 +59,26 @@ public class Player extends Entity implements Damageable {
 
     public boolean isRemoteUnlocked() {
         return remoteUnlocked;
+    }
+
+    public void move(Direction dir, GameContext ctx) {
+        direction = dir;
+        Position tujuan = position.move(dir);
+
+        if(!ctx.getMap().isWalkable(tujuan)) {
+            return;
+        }
+        for(Bomb bomb : ctx.getBombs()) {
+            if(bomb.isActive() && bomb.getPosition().equals(tujuan)) {
+                return;
+            }
+        }
+        for(Enemy enemy : ctx.getEnemies()) {
+            if(enemy.isAlive() && enemy.getPosition().equals(tujuan)) {
+                return;
+            }
+        }
+        position = tujuan;
     }
 
     @Override
