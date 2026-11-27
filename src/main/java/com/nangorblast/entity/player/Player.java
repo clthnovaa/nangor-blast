@@ -128,6 +128,34 @@ public class Player extends Entity implements Damageable, Tickable {
         invulnerableTimerMs = GameConfig.INVULNERABLE_MS;
     }
 
+    public void addLife() {
+        if (lives < GameConfig.PLAYER_MAX_LIVES) {
+            lives++;
+        }
+    }
+
+    public void increaseBombCapacity() {
+        if (bombCapacity < GameConfig.PLAYER_MAX_BOMB_CAPACITY) {
+            bombCapacity++;
+        }
+    }
+
+    public void increaseBlastRange() {
+        if (blastRange < GameConfig.PLAYER_MAX_BLAST_RANGE) {
+            blastRange++;
+        }
+    }
+
+    public void increaseSpeed() {
+        double tambahan = GameConfig.SPEED_UP_BONUS_PERCENT / 100.0;
+        double maksimum = 1.0 + GameConfig.SPEED_UP_BONUS_PERCENT / 100.0;
+        speed = Math.min(maksimum, speed + tambahan);
+    }
+
+    public void unlockRemote() {
+        remoteUnlocked = true;
+    }
+
     private Position cariTileKosongTerdekat(GameContext ctx) {
         Queue<Position> antrian = new ArrayDeque<>();
         Set<Position> sudahDicek = new HashSet<>();
