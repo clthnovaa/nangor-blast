@@ -156,6 +156,20 @@ public class Player extends Entity implements Damageable, Tickable {
         remoteUnlocked = true;
     }
 
+    public boolean canPlaceBomb() {
+        return activeBombs < bombCapacity;
+    }
+
+    public void onBombPlaced() {
+        activeBombs++;
+    }
+
+    public void onBombExploded() {
+        if (activeBombs > 0) {
+            activeBombs--;
+        }
+    }
+
     private Position cariTileKosongTerdekat(GameContext ctx) {
         Queue<Position> antrian = new ArrayDeque<>();
         Set<Position> sudahDicek = new HashSet<>();

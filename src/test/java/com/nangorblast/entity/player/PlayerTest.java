@@ -104,4 +104,14 @@ class PlayerTest {
         }
         assertEquals(5, p.getLives());
     }
+
+    @Test 
+    void kapasitasBombKembaliSetelahMeledak() {
+        Player p = new Player(new Position(0, 0));
+        assertTrue(p.canPlaceBomb());
+        p.onBombPlaced();
+        assertFalse(p.canPlaceBomb());
+        p.onBombExploded();
+        assertTrue(p.canPlaceBomb());
+    }
 }
