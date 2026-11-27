@@ -88,11 +88,20 @@ class PlayerTest {
     }
 
     @Test 
-    void speekMaksimal2() {
+    void speedMaksimal2() {
         Player p = new Player(new Position(0, 0));
         for (int i = 0; i < 3; i++) {
             p.increaseSpeed();
         }
         assertEquals(2.0, p.getSpeed());
+    }
+
+    @Test 
+    void nyawaMaksimal5() {
+        Player p = new Player(new Position(0, 0));
+        for (int i = 0; i < 5; i++) {
+            p.addLife();
+        }
+        assertEquals(5, p.getLives());
     }
 }
