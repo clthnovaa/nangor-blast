@@ -86,4 +86,13 @@ class PlayerTest {
         p.update(50, ctx);
         assertEquals(1, p.getPosition().manhattan(new Position(0, 0)));
     }
+
+    @Test 
+    void speekMaksimal2() {
+        Player p = new Player(new Position(0, 0));
+        for (int i = 0; i < 3; i++) {
+            p.increaseSpeed();
+        }
+        assertEquals(2.0, p.getSpeed());
+    }
 }

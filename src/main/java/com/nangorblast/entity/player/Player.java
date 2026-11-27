@@ -148,7 +148,7 @@ public class Player extends Entity implements Damageable, Tickable {
 
     public void increaseSpeed() {
         double tambahan = GameConfig.SPEED_UP_BONUS_PERCENT / 100.0;
-        double maksimum = 1.0 + GameConfig.SPEED_UP_BONUS_PERCENT / 100.0;
+        double maksimum = 1.0 + GameConfig.SPEED_UP_MAX_BONUS_PERCENT / 100.0;
         speed = Math.min(maksimum, speed + tambahan);
     }
 
