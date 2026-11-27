@@ -29,6 +29,7 @@ public class Player extends Entity implements Damageable, Tickable {
     private final Set<Long> hitActivationIds = new HashSet<>();
     private final Position spawnPoint;
     private boolean perluRespawn = false;
+    private long moveCooldownMs = 0;
 
     public Player(Position start) {
         super(start);
@@ -68,6 +69,10 @@ public class Player extends Entity implements Damageable, Tickable {
     }
 
     public void move(Direction dir, GameContext ctx) {
+        if (moveCooldownMs > 0) {
+            return;
+        }
+
         direction = dir;
         Position tujuan = position.move(dir);
 
@@ -83,6 +88,7 @@ public class Player extends Entity implements Damageable, Tickable {
             return;
         }
         position = tujuan;
+        moveCooldownMs = (long) (GameConfig.PLAYER_BASE_MOVE_INTERVAL_MS / speed);
     }
 
     @Override
@@ -109,6 +115,10 @@ public class Player extends Entity implements Damageable, Tickable {
 
     @Override 
     public void update(long deltaMs, GameContext ctx) {
+        if (moveCooldownMs > 0) {
+            moveCooldownMs = Math.max(0, moveCooldownMs - deltaMs);
+        }
+
         if (invulnerable) {
             invulnerableTimerMs -= deltaMs;
             if (invulnerableTimerMs <= 0) {

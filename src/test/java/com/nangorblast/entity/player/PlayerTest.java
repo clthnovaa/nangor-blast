@@ -114,4 +114,16 @@ class PlayerTest {
         p.onBombExploded();
         assertTrue(p.canPlaceBomb());
     }
+
+    @Test 
+    void gerakHarusMenungguJedaSesuaiSpeed() {
+        Player p = new Player(new Position(0, 0));
+        GameContext ctx = buatContext(p);
+        p.move(Direction.RIGHT, ctx);
+        p.move(Direction.RIGHT, ctx);
+        assertEquals(new Position(1, 0), p.getPosition());
+        p.update(200, ctx);
+        p.move(Direction.RIGHT, ctx);
+        assertEquals(new Position(2, 0), p.getPosition());
+    }
 }
