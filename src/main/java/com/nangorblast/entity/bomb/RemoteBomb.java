@@ -21,7 +21,8 @@ public class RemoteBomb extends Bomb {
     // Tidak menghitung mundur fuse time
     @Override
     public void update(long deltaMs, GameContext ctx) {
-        // Hanya meledak ketika detonate dijalankan atau terkena chain reaction
+        // Hanya meledak ketika detonate dijalankan atau terkena chain reaction (tetap meluncur jika ditendang)
+        updateSlide(deltaMs, ctx);
     }
 
     public void detonate(GameContext ctx) {
