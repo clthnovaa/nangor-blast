@@ -10,6 +10,7 @@ import com.nangorblast.entity.player.Player;
 import com.nangorblast.entity.powerup.PowerUp;
 import com.nangorblast.map.GameMap;
 import com.nangorblast.map.TileType;
+import com.nangorblast.util.Direction;
 import com.nangorblast.util.Position;
 
 public record GameSnapshot(
@@ -21,7 +22,8 @@ public record GameSnapshot(
     int activeBombs,
     int blastRange,
     boolean invulnerable,
-    GameState state) {
+    GameState state,
+    Direction playerDirection) {
         public static GameSnapshot from(GameContext ctx) {
             GameMap map = ctx.getMap();
             Sprite[][] grid = new Sprite[map.getHeight()][map.getWidth()];
@@ -67,7 +69,8 @@ public record GameSnapshot(
                 player.getActiveBombs(),
                 player.getBlastRange(),
                 player.isInvulnerable(),
-                ctx.getState());
+                ctx.getState(),
+                player.getDirection());
         }
 
         private static Sprite spriteDariTile(TileType type) {
