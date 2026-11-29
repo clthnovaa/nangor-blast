@@ -12,6 +12,7 @@ import com.nangorblast.entity.Damageable;
 import com.nangorblast.entity.Entity;
 import com.nangorblast.entity.Tickable;
 import com.nangorblast.entity.bomb.Bomb;
+import com.nangorblast.entity.bomb.BombType;
 import com.nangorblast.entity.enemy.Enemy;
 import com.nangorblast.util.Direction;
 import com.nangorblast.util.Position;
@@ -30,6 +31,7 @@ public class Player extends Entity implements Damageable, Tickable {
     private final Position spawnPoint;
     private boolean perluRespawn = false;
     private long moveCooldownMs = 0;
+    private BombType selectedBombType = BombType.NORMAL;
 
     public Player(Position start) {
         super(start);
@@ -64,6 +66,10 @@ public class Player extends Entity implements Damageable, Tickable {
         return invulnerable;
     }
 
+    public BombType getSelectedBombType() {
+        return selectedBombType;
+    }
+
     public boolean isRemoteUnlocked() {
         return remoteUnlocked;
     }
@@ -81,7 +87,7 @@ public class Player extends Entity implements Damageable, Tickable {
         }
         Bomb bomb = bombDi(tujuan, ctx);
         if (bomb != null) {
-            // TODO Bomb Kick (B02): bomb.kick(dir) setelah kode Zaidan masuk
+            bomb.kick(dir);
             return;
         }
         if (adaMusuhDi(tujuan, ctx)) {
@@ -160,6 +166,14 @@ public class Player extends Entity implements Damageable, Tickable {
         double tambahan = GameConfig.SPEED_UP_BONUS_PERCENT / 100.0;
         double maksimum = 1.0 + GameConfig.SPEED_UP_MAX_BONUS_PERCENT / 100.0;
         speed = Math.min(maksimum, speed + tambahan);
+    }
+
+    public void toggleBombType() {
+        selectedBombType = switch (selectedBombType) {
+            case NORMAL -> BombType.PUMPED;
+            case PUMPED -> remoteUnlocked ? BombType.REMOTE : BombType.NORMAL;
+            case REMOTE -> BombType.NORMAL;
+        };
     }
 
     public void unlockRemote() {

@@ -25,7 +25,10 @@ public class InputHandler implements Runnable {
         keyBindings.put('a', new MoveCommand(Direction.LEFT));
         keyBindings.put('s', new MoveCommand(Direction.DOWN));
         keyBindings.put('d', new MoveCommand(Direction.RIGHT));  
-        keyBindings.put('p', new PauseCommand());      
+        keyBindings.put('p', new PauseCommand());    
+        keyBindings.put('b', new PlaceBombCommand());
+        keyBindings.put('e', new SelectBombTypeCommand());
+        keyBindings.put('q', new DetonateCommand());  
     }
 
     @Override 

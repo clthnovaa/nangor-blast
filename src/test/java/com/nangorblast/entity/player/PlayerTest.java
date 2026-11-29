@@ -14,6 +14,9 @@ import com.nangorblast.map.Tile;
 import com.nangorblast.util.Direction;
 import com.nangorblast.util.Grid;
 import com.nangorblast.util.Position;
+import com.nangorblast.entity.bomb.Bomb;
+import com.nangorblast.entity.bomb.BombFactory;
+import com.nangorblast.entity.bomb.BombType;
 
 class PlayerTest {
     private GameContext buatContext(Player player) {
@@ -125,5 +128,16 @@ class PlayerTest {
         p.update(200, ctx);
         p.move(Direction.RIGHT, ctx);
         assertEquals(new Position(2, 0), p.getPosition());
+    }
+
+    @Test
+    void menendangBombPlayerTetapDiTempat() {
+        Player p = new Player(new Position(0, 0));
+        GameContext ctx = buatContext(p);
+        Bomb bomb = BombFactory.createBomb(BombType.NORMAL, new Position(1, 0), p, 1);
+        ctx.getBombs().add(bomb);
+        p.move(Direction.RIGHT, ctx);
+        assertEquals(new Position(0, 0), p.getPosition());
+        assertTrue(bomb.isSliding());
     }
 }
