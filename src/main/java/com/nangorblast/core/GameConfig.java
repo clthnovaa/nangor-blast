@@ -59,4 +59,5 @@ public final class GameConfig {
     public static final long BOMB_MAP_TICK_MS = 50;
     public static final long PRINT_MAP_TICK_MS = 33; // ~30 fps
     public static final long GAME_TIMER_TICK_MS = 1000;
+    public static final long GAME_PROCESS_TICK_MS = 50; // cek IS GAME OVER?
 }
