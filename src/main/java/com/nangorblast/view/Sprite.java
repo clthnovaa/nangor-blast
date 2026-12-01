@@ -9,11 +9,16 @@ public enum Sprite {
     PLAYER('P'),
     ENEMY('E'),
     BOSS('B'),
+    BOSS_VULNERABLE('B'),
+    BOSS_PHASE2('B'),
     BOMB_NORMAL('o'),
     BOMB_PUMPED('O'),
     BOMB_REMOTE('@'),
     EXPLOSION('*'),
     WARNING('!'),
+    ATTACK_FIRE('*'),
+    ATTACK_BITE('*'),
+    ATTACK_WIND('*'),
     POWERUP('+');
 
     private final char symbol;

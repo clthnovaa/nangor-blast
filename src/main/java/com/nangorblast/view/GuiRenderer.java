@@ -1,7 +1,9 @@
 package com.nangorblast.view;
 
 import com.nangorblast.controller.InputHandler;
+import java.awt.AlphaComposite;
 import java.awt.Color;
+import java.awt.Composite;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
@@ -105,7 +107,29 @@ public class GuiRenderer implements Renderer {
                 }
             }
         }
+        gambarOverlay(g, s);
         gambarHud(g, s, grid.length * TILE);
+    }
+
+    private void gambarOverlay(Graphics2D g, GameSnapshot s) {
+        Sprite[][] overlay = s.overlay();
+        Composite asli = g.getComposite();
+        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.6f));
+        for (int y = 0; y < overlay.length; y++) {
+            for (int x = 0; x < overlay[y].length; x++) {
+                Sprite efek = overlay[y][x];
+                if (efek == null) {
+                    continue;
+                }
+                BufferedImage img = gambar.get(efek);
+                if (img != null) {
+                    g.drawImage(img, x * TILE, y * TILE, TILE, TILE, null);
+                } else {
+                    gambarCadangan(g, efek, x * TILE, y * TILE);
+                }
+            }
+        }
+        g.setComposite(asli);
     }
 
     private BufferedImage gambarPlayerSesuaiArah(GameSnapshot s) {
@@ -122,12 +146,13 @@ public class GuiRenderer implements Renderer {
         g.setColor(new Color(30, 30, 30));
         g.fillRect(0, yAtas, s.grid()[0].length * TILE, TINGGI_HUD);
         g.setColor(Color.WHITE);
-        g.setFont(new Font(Font.MONOSPACED, Font.BOLD, 16));
+        g.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
         String teks = "Nyawa: " + s.lives()
                 + "   Skor: " + s.score()
                 + "   Waktu: " + s.remainingSeconds()
                 + "   Bomb: " + s.activeBombs() + "/" + s.bombCapacity()
-                + "   Range: " + s.blastRange();
+                + "   Range: " + s.blastRange()
+                + "   Jenis: " + s.selectedBombType();
         g.drawString(teks, 10, yAtas + 25);
         if (!pesan.isEmpty()) {
             g.setColor(Color.YELLOW);
@@ -153,11 +178,16 @@ public class GuiRenderer implements Renderer {
             case PLAYER -> "player";
             case ENEMY -> "enemy_patrol";
             case BOSS -> "draco";
+            case BOSS_VULNERABLE -> "draco_vulnerable";
+            case BOSS_PHASE2 -> "draco_phase2";
             case BOMB_NORMAL -> "bomb_normal";
             case BOMB_PUMPED -> "bomb_pumped";
             case BOMB_REMOTE -> "bomb_remote";
             case EXPLOSION -> "explosion";
             case WARNING -> "warning";
+            case ATTACK_FIRE -> "attack_fire";
+            case ATTACK_BITE -> "attack_bite";
+            case ATTACK_WIND -> "attack_wind";
             case POWERUP -> "powerup_bomb_up";
         };
     }
