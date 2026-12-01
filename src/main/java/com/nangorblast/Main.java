@@ -1,5 +1,16 @@
 package com.nangorblast;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.logging.FileHandler;
+import java.util.logging.Handler;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import java.util.logging.SimpleFormatter;
+
 import com.googlecode.lanterna.screen.Screen;
 import com.googlecode.lanterna.terminal.DefaultTerminalFactory;
 import com.nangorblast.controller.Command;
@@ -8,7 +19,6 @@ import com.nangorblast.core.GameConfig;
 import com.nangorblast.core.GameContext;
 import com.nangorblast.core.GameEngine;
 import com.nangorblast.core.GameEventType;
-import com.nangorblast.core.GameState;
 import com.nangorblast.entity.block.DestructibleBlock;
 import com.nangorblast.entity.block.IndestructibleBlock;
 import com.nangorblast.entity.block.ReinforcedBlock;
@@ -27,20 +37,8 @@ import com.nangorblast.view.GameSnapshot;
 import com.nangorblast.view.GuiRenderer;
 import com.nangorblast.view.MenuOption;
 import com.nangorblast.view.MenuView;
-import com.nangorblast.view.PauseOption;
-import com.nangorblast.view.PauseView;
 import com.nangorblast.view.Renderer;
 import com.nangorblast.view.TerminalRenderer;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
-import java.util.logging.FileHandler;
-import java.util.logging.Handler;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-import java.util.logging.SimpleFormatter;
 
 /** Entry point Nangor Blast (A1): merakit EntityFactory, MapLoader, GameEngine, dan alur Menu-Game-GameOver. */
 public final class Main {
@@ -82,13 +80,17 @@ public final class Main {
     /** Mode GUI (make run-gui): langsung meluncurkan window Swing dan memulai permainan. */
     private static void runGuiMode() throws InvalidMapException, InterruptedException, ExecutionException {
         InputHandler inputHandler = new InputHandler(null);
-        Renderer renderer = new GuiRenderer(inputHandler);
+        GuiRenderer gui = new GuiRenderer(inputHandler);
+        gui.tampilkan(GameConfig.MAP_WIDTH, GameConfig.MAP_HEIGHT);
+        Renderer renderer = gui;
         playSingleSession(GameConfig.MAP_PATH, renderer, inputHandler, false);
     }
 
     /** Mode Terminal Lanterna (make run): Menu -> Gameplay -> Game Over loop. */
     private static void runTerminalMode() throws IOException {
         DefaultTerminalFactory terminalFactory = new DefaultTerminalFactory();
+        boolean windows = System.getProperty("os.name").toLowerCase().contains("win");
+        terminalFactory.setPreferTerminalEmulator(windows);
         try (Screen screen = terminalFactory.createScreen()) {
             screen.startScreen();
             screen.setCursorPosition(null);
