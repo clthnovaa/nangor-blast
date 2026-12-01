@@ -1,5 +1,6 @@
 package com.nangorblast.view;
 
+import com.googlecode.lanterna.TextColor;
 import com.googlecode.lanterna.graphics.TextGraphics;
 import com.googlecode.lanterna.screen.Screen;
 import java.io.IOException;
@@ -35,9 +36,19 @@ public class TerminalRenderer implements  Renderer {
 
     private void drawMap(TextGraphics tg, GameSnapshot snapshot) {
         Sprite[][] grid = snapshot.grid();
+        Sprite[][] overlay = snapshot.overlay();
         for (int y = 0; y < grid.length; y++) {
             for (int x = 0; x < grid[y].length; x++) {
-                tg.setCharacter(x * 2, y, grid[y][x].symbol());
+                Sprite isi = grid[y][x];
+                Sprite efek = overlay[y][x];
+                if (efek != null) {
+                    tg.setBackgroundColor(TextColor.ANSI.RED);
+                    char simbol = isi == Sprite.FLOOR ? efek.symbol() : isi.symbol();
+                    tg.setCharacter(x * 2, y, simbol);
+                    tg.setBackgroundColor(TextColor.ANSI.DEFAULT);
+                } else {
+                    tg.setCharacter(x * 2, y, isi.symbol());
+                }
             }
         }
     }
@@ -48,7 +59,8 @@ public class TerminalRenderer implements  Renderer {
                 + "   Skor: " + snapshot.score()
                 + "   Waktu: " + snapshot.remainingSeconds() + " dtk");
         tg.putString(0, y + 1, "Bomb: " + snapshot.activeBombs() + "/" + snapshot.bombCapacity()
-                + "   Range: " + snapshot.blastRange());
+                + "   Range: " + snapshot.blastRange()
+                + "   Jenis: " + snapshot.selectedBombType());
         if (snapshot.invulnerable()) {
             tg.putString(0, y + 2, "(kebal)");
         }

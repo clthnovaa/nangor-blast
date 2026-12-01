@@ -1,5 +1,5 @@
 # Makefile Nangor Blast - singkatan perintah build & run (memanggil Gradle).
-# Pemakaian: make build | make run | make test | make clean
+# Pemakaian: make build | make run | make run-gui | make test | make clean
 
 ifeq ($(OS),Windows_NT)
 	GRADLE := gradlew.bat
@@ -9,7 +9,7 @@ else
 	APP := ./build/install/nangor-blast/bin/nangor-blast
 endif
 
-.PHONY: all build run test clean
+.PHONY: all build run run-gui test clean
 
 all: build
 
@@ -18,6 +18,9 @@ build:
 
 run: build
 	$(APP)
+
+run-gui: build
+	$(APP) --gui
 
 test:
 	$(GRADLE) test
