@@ -21,6 +21,7 @@ import javax.imageio.ImageIO;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 
 public class GuiRenderer implements Renderer {
     private static final Logger log = Logger.getLogger(GuiRenderer.class.getName());
@@ -32,6 +33,12 @@ public class GuiRenderer implements Renderer {
     private final JPanel panel;
     private volatile GameSnapshot snapshot;
     private volatile String pesan = "";
+    private static final long DURASI_GESER_MS = 120;
+    private int tujuanX = -1;
+    private int tujuanY = -1;
+    private double asalPx;
+    private double asalPy;
+    private long mulaiGeser;
 
     public GuiRenderer(InputHandler input) {
         this.input = input;
@@ -73,6 +80,7 @@ public class GuiRenderer implements Renderer {
             frame.pack();
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
+            new Timer(16, e -> panel.repaint()).start();
         });
     }
 
@@ -87,28 +95,88 @@ public class GuiRenderer implements Renderer {
         pesan = msg;
     }
 
-    void gambarFrame(Graphics2D g, GameSnapshot s) {
+        void gambarFrame(Graphics2D g, GameSnapshot s) {
         Sprite[][] grid = s.grid();
-        boolean kedipMati = s.invulnerable() && (System.currentTimeMillis() / 150) % 2 == 0;
+        long sekarang = System.currentTimeMillis();
+        boolean kedipMati = s.invulnerable() && (sekarang / 150) % 2 == 0;
+        int playerX = -1;
+        int playerY = -1;
         for (int y = 0; y < grid.length; y++) {
             for (int x = 0; x < grid[y].length; x++) {
-                int px = x * TILE;
-                int py = y * TILE;
-                g.drawImage(gambar.get(Sprite.FLOOR), px, py, TILE, TILE, null);
+                g.drawImage(gambar.get(Sprite.FLOOR), x * TILE, y * TILE, TILE, TILE, null);
+            }
+        }
+        for (int y = 0; y < grid.length; y++) {
+            for (int x = 0; x < grid[y].length; x++) {
                 Sprite sprite = grid[y][x];
-                if (sprite == Sprite.FLOOR || (sprite == Sprite.PLAYER && kedipMati)) {
+                if (sprite == Sprite.FLOOR) {
                     continue;
                 }
-                BufferedImage img = sprite == Sprite.PLAYER ? gambarPlayerSesuaiArah(s) : gambar.get(sprite);
-                if (img != null) {
-                    g.drawImage(img, px, py, TILE, TILE, null);
-                } else {
-                    gambarCadangan(g, sprite, px, py);
+                if (sprite == Sprite.PLAYER) {
+                    playerX = x;
+                    playerY = y;
+                    continue;
                 }
+                gambarSprite(g, sprite, x * TILE, y * TILE, sekarang);
             }
+        }
+        if (playerX >= 0) {
+            gambarPlayerHalus(g, s, playerX, playerY, sekarang, kedipMati);
         }
         gambarOverlay(g, s);
         gambarHud(g, s, grid.length * TILE);
+    }
+
+    private void gambarSprite(Graphics2D g, Sprite sprite, int px, int py, long sekarang) {
+        BufferedImage img = gambar.get(sprite);
+        if (img == null) {
+            gambarCadangan(g, sprite, px, py);
+            return;
+        }
+        boolean adaBayangan = sprite == Sprite.ENEMY || sprite == Sprite.BOSS
+                || sprite == Sprite.BOSS_VULNERABLE || sprite == Sprite.BOSS_PHASE2
+                || sprite == Sprite.BOMB_NORMAL || sprite == Sprite.BOMB_PUMPED || sprite == Sprite.BOMB_REMOTE;
+        if (adaBayangan) {
+            gambarBayangan(g, px, py);
+        }
+        boolean bomb = sprite == Sprite.BOMB_NORMAL || sprite == Sprite.BOMB_PUMPED || sprite == Sprite.BOMB_REMOTE;
+        if (bomb) {
+            double skala = 1.0 + 0.08 * Math.sin(sekarang / 90.0);
+            int ukuran = (int) (TILE * skala);
+            int geser = (TILE - ukuran) / 2;
+            g.drawImage(img, px + geser, py + geser, ukuran, ukuran, null);
+        } else {
+            g.drawImage(img, px, py, TILE, TILE, null);
+        }
+    }
+
+    private void gambarBayangan(Graphics2D g, double px, double py) {
+        g.setColor(new Color(0, 0, 0, 70));
+        g.fillOval((int) px + 8, (int) py + TILE - 10, TILE - 16, 8);
+    }
+
+    private void gambarPlayerHalus(Graphics2D g, GameSnapshot s, int tileX, int tileY, long sekarang, boolean kedipMati) {
+        if (tileX != tujuanX || tileY != tujuanY) {
+            boolean tetangga = Math.abs(tileX - tujuanX) + Math.abs(tileY - tujuanY) == 1;
+            if (tetangga) {
+                double t = Math.min(1.0, (sekarang - mulaiGeser) / (double) DURASI_GESER_MS);
+                asalPx = asalPx + (tujuanX * TILE - asalPx) * t;
+                asalPy = asalPy + (tujuanY * TILE - asalPy) * t;
+            } else {
+                asalPx = tileX * TILE;
+                asalPy = tileY * TILE;
+            }
+            tujuanX = tileX;
+            tujuanY = tileY;
+            mulaiGeser = sekarang;
+        }
+        double t = Math.min(1.0, (sekarang - mulaiGeser) / (double) DURASI_GESER_MS);
+        double px = asalPx + (tujuanX * TILE - asalPx) * t;
+        double py = asalPy + (tujuanY * TILE - asalPy) * t;
+        gambarBayangan(g, px, py);
+        if (!kedipMati) {
+            g.drawImage(gambarPlayerSesuaiArah(s), (int) px, (int) py, TILE, TILE, null);
+        }
     }
 
     private void gambarOverlay(Graphics2D g, GameSnapshot s) {
