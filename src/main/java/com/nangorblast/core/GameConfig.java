@@ -22,6 +22,7 @@ public final class GameConfig {
     public static final int SPEED_UP_BONUS_PERCENT = 50;
     public static final int SPEED_UP_MAX_BONUS_PERCENT = 100;
     public static final long INVULNERABLE_MS = 1500;
+    public static final long PLAYER_BASE_MOVE_INTERVAL_MS = 200;
 
     // Bomb & explosion
     public static final long NORMAL_FUSE_MS = 3000;
