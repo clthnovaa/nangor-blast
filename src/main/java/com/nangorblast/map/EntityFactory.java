@@ -1,15 +1,17 @@
 package com.nangorblast.map;
 
-import com.nangorblast.entity.block.Block;
-import com.nangorblast.entity.enemy.Enemy;
-import com.nangorblast.entity.player.Player;
-import com.nangorblast.util.Position;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+
+import com.nangorblast.entity.block.Block;
+import com.nangorblast.entity.enemy.Enemy;
+import com.nangorblast.entity.player.Player;
+import com.nangorblast.entity.powerup.PowerUp;
+import com.nangorblast.util.Position;
 
 /**
  * Pabrik entitas awal untuk {@link MapLoader} (pattern Factory).
@@ -33,6 +35,7 @@ import java.util.function.Function;
 public class EntityFactory {
     private Function<Position, Player> playerCreator;
     private Function<Position, Enemy> bossCreator;
+    private Function<Position, PowerUp> remotePowerUpCreator;
     private final Map<TileType, Function<Position, Block>> blockCreators = new EnumMap<>(TileType.class);
     private final List<Function<Position, Enemy>> normalEnemyCreators = new ArrayList<>();
 
@@ -67,6 +70,12 @@ public class EntityFactory {
         return this;
     }
 
+    /** Daftarkan pembuat PowerUp Remote Detonator (simbol 'r' di map, dari modul A5). */
+    public EntityFactory remotePowerUpCreator(Function<Position, PowerUp> creator) {
+        this.remotePowerUpCreator = Objects.requireNonNull(creator, "creator");
+        return this;
+    }
+
     /** Buat Player di {@code position}. */
     public Player createPlayer(Position position) {
         return nonNull(require(playerCreator, "Player").apply(position), "Player");
@@ -93,6 +102,14 @@ public class EntityFactory {
     /** Buat boss di {@code position}. */
     public Enemy createBoss(Position position) {
         return nonNull(require(bossCreator, "Boss").apply(position), "Boss");
+    }
+
+    /** Buat PowerUp Remote Detonator di {@code position}, atau null jika creator belum didaftarkan. */
+    public PowerUp createRemotePowerUp(Position position) {
+        if (remotePowerUpCreator == null) {
+            return null;
+        }
+        return remotePowerUpCreator.apply(position);
     }
 
     private static <T> T require(T creator, String name) {
