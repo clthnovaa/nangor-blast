@@ -1,6 +1,7 @@
 package com.nangorblast.view;
 
 import com.nangorblast.controller.InputHandler;
+import com.nangorblast.core.GameState;
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Composite;
@@ -226,6 +227,21 @@ public class GuiRenderer implements Renderer {
             g.setColor(Color.YELLOW);
             g.drawString(pesan, 10, yAtas - 10);
         }
+        if (s.state() == GameState.PAUSED) {
+            int lebar = s.grid()[0].length * TILE;
+            g.setColor(new Color(0, 0, 0, 150));
+            g.fillRect(0, 0, lebar, yAtas);
+            g.setColor(Color.WHITE);
+            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 36));
+            tulisTengah(g, "PAUSE", lebar, yAtas / 2);
+            g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
+            tulisTengah(g, "Tekan P untuk lanjut", lebar, yAtas / 2 + 30);
+        }
+    }
+
+    private void tulisTengah(Graphics2D g, String teks, int lebar, int y) {
+        int x = (lebar - g.getFontMetrics().stringWidth(teks)) / 2;
+        g.drawString(teks, x, y);
     }
 
     private void gambarCadangan(Graphics2D g, Sprite sprite, int px, int py) {

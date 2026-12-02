@@ -14,6 +14,7 @@ import com.nangorblast.entity.Tickable;
 import com.nangorblast.entity.bomb.Bomb;
 import com.nangorblast.entity.bomb.BombType;
 import com.nangorblast.entity.enemy.Enemy;
+import com.nangorblast.entity.powerup.PowerUp;
 import com.nangorblast.util.Direction;
 import com.nangorblast.util.Position;
 
@@ -95,6 +96,7 @@ public class Player extends Entity implements Damageable, Tickable {
         }
         position = tujuan;
         moveCooldownMs = (long) (GameConfig.PLAYER_BASE_MOVE_INTERVAL_MS / speed);
+        ambilPowerUp(ctx);
     }
 
     @Override
@@ -232,5 +234,13 @@ public class Player extends Entity implements Damageable, Tickable {
             }
         }
         return false;
+    }
+
+    private void ambilPowerUp(GameContext ctx) {
+        for (PowerUp powerUp : ctx.getPowerUps()) {
+            if (powerUp.isActive() && powerUp.getPosition().equals(position)) {
+                powerUp.applyTo(this, ctx);
+            }
+        }
     }
 }

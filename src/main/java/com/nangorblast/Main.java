@@ -27,6 +27,8 @@ import com.nangorblast.entity.enemy.Draco;
 import com.nangorblast.entity.enemy.Enemy;
 import com.nangorblast.entity.explosion.Explosion;
 import com.nangorblast.entity.player.Player;
+import com.nangorblast.entity.powerup.PowerUp;
+import com.nangorblast.entity.powerup.PowerUpType;
 import com.nangorblast.exception.InvalidMapException;
 import com.nangorblast.map.EntityFactory;
 import com.nangorblast.map.MapLoader;
@@ -209,7 +211,8 @@ public final class Main {
                 .blockCreator(TileType.DESTRUCTIBLE, DestructibleBlock::new)
                 .blockCreator(TileType.REINFORCED, ReinforcedBlock::new)
                 .addNormalEnemyCreator(PlaceholderNormalEnemy::new)
-                .bossCreator(Draco::new);
+                .bossCreator(Draco::new)
+                .remotePowerUpCreator(posisi -> new PowerUp(PowerUpType.REMOTE_DETONATOR, posisi));
     }
 
     /** Placeholder sementara untuk Normal Enemy ('E') sebelum modul A5 (PatrolEnemy/ChaseEnemy) digabung. */
