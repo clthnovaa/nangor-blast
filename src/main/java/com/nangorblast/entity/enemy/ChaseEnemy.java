@@ -1,24 +1,22 @@
 package com.nangorblast.entity.enemy;
 
-import com.nangorblast.entity.player.Player;
-import com.nangorblast.util.Direction;
-import com.nangorblast.util.Position;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
+import com.nangorblast.core.GameConfig;
+import com.nangorblast.entity.player.Player;
+import com.nangorblast.util.Direction;
+import com.nangorblast.util.Position;
+
 /**
  * Normal Enemy yang berpatroli, lalu mengejar player begitu player berada dalam jarak
- * {@value #CHASE_DETECTION_TILES} tile (jarak Manhattan). Saat player menjauh, enemy kembali
+ * {@value GameConfig#CHASE_DETECTION_TILES} tile (jarak Manhattan). Saat player menjauh, enemy kembali
  * ke jalur patroli (pola State: {@link ChaseState}).
  *
  * <p>Keputusan arah diambil tiap interval gerak, sehingga perubahan state terjadi pada saat itu.
  */
 public class ChaseEnemy extends NormalEnemy {
-
-    // TODO: pindahkan ke GameConfig bila A1 menambahkannya.
-    static final int CHASE_DETECTION_TILES = 3;
-
     private final PatrolRoute route;
     private ChaseState state = ChaseState.PATROL;
     private List<Position> currentPath = List.of();
@@ -55,7 +53,7 @@ public class ChaseEnemy extends NormalEnemy {
 
     private boolean isPlayerInRange(EnemyWorld world) {
         Player player = world.getPlayer();
-        return player.isAlive() && position.manhattan(player.getPosition()) <= CHASE_DETECTION_TILES;
+        return player.isAlive() && position.manhattan(player.getPosition()) <= GameConfig.CHASE_DETECTION_TILES;
     }
 
     private void switchState(ChaseState newState) {

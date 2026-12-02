@@ -10,6 +10,30 @@ import com.googlecode.lanterna.screen.Screen;
 import com.nangorblast.exception.InvalidMenuInputException;
 
 public class MenuView {
+    static final String[] CARA_MAIN = {
+        "=== HOW TO PLAY ===",
+        "",
+        "Tujuan: kalahkan semua musuh dan boss Draco,",
+        "lalu capai pintu keluar (X) sebelum waktu habis.",
+        "",
+        "Kontrol:",
+        "  W / A / S / D : gerak atas / kiri / bawah / kanan",
+        "  B             : pasang bomb",
+        "  E             : ganti jenis bomb (Normal / Pumped / Remote)",
+        "  Q             : ledakkan Remote Bomb",
+        "  P             : pause, lalu 1 / 2 / 3 untuk memilih",
+        "  jalan ke bomb : tendang bomb (Bomb Kick)",
+        "",
+        "Simbol:",
+        "  P player   E musuh   B boss   X exit",
+        "  # batu (tidak hancur)   D semak   R peti (hanya Pumped Bomb)",
+        "  o Normal Bomb   O Pumped Bomb   @ Remote Bomb",
+        "  * ledakan   ! area serangan Draco",
+        "  + Bomb Up   f Fire Up   s Speed Up   r Remote   h Heart",
+        "",
+        "Tekan tombol apa saja untuk kembali ke menu."
+    };
+
     private final Screen screen;
 
     public MenuView(Screen screen) {
@@ -47,30 +71,8 @@ public class MenuView {
     public void showHowToPlay() throws IOException {
         screen.clear();
         TextGraphics tg = screen.newTextGraphics();
-        String[] baris = {
-            "=== HOW TO PLAY +++", 
-            "", 
-            "Tujuan: kalahkan semua musuh dan boss Draco,",
-            "lalu capai pintu keluar (X) sebelum waktu habis.", 
-            "", 
-            "Kontrol;", 
-            "  W / A/ S / D : gerak atas / kiri /bawah / kanan",
-            "  B            : pasang bomb",
-            "  E            : ganti Normal / Pumped Bomb",
-            "  Q            : ledakkan remote Bomb",
-            "  P            : pause",
-            "",
-            "Simbol:",
-            "  P player   E musuh   B boss   X exit",
-            "  # batu (tidak hancur)   D semak   R peti (hanya Pumped Bomb)",
-            "  o Normal Bomb O Pumped Bomb @ Remote Bomb",
-            "  * ledakan   ! area serangan Draco",
-            "  + Bomb Up   f Fire Up   s Speed Up   r Remote   h Heart",
-            "",
-            "Tekan tombol apa saja untuk kembali ke menu."
-        };
-        for (int i = 0; i < baris.length; i++) {
-            tg.putString(2, 1 + i, baris[i]);
+        for (int i = 0; i < CARA_MAIN.length; i++) {
+            tg.putString(2, 1 + i, CARA_MAIN[i]);
         }
         screen.refresh();
         screen.readInput();
@@ -88,7 +90,7 @@ public class MenuView {
         if (!pesanError.isEmpty()) {
             tg.setForegroundColor(TextColor.ANSI.RED);
             tg.putString(2, 6 + semua.length, pesanError); 
-            tg.setForegroundColor(TextColor.ANSI.DEFAULT);               tg.setForegroundColor(TextColor.ANSI.DEFAULT);
+            tg.setForegroundColor(TextColor.ANSI.DEFAULT);
         }
         screen.refresh();
     }

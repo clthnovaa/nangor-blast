@@ -1,20 +1,22 @@
 package com.nangorblast.entity.enemy;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.Test;
 
+import com.nangorblast.core.GameConfig;
 import com.nangorblast.entity.DamageSource;
 import com.nangorblast.entity.DamageType;
 import com.nangorblast.util.Position;
-import java.util.List;
-import org.junit.jupiter.api.Test;
 
 /** Perilaku umum Normal Enemy, diuji lewat PatrolEnemy pada koridor satu baris. */
 class NormalEnemyTest {
 
-    private static final long STEP = NormalEnemy.MOVE_INTERVAL_MS;
+    private static final long STEP = GameConfig.NORMAL_ENEMY_MOVE_INTERVAL_MS;
     private static final Position FAR_AWAY = new Position(9, 9);
     private static final String[] CORRIDOR = {"#######", "#.....#", "#######"};
 

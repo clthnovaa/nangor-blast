@@ -9,6 +9,8 @@ import com.nangorblast.entity.bomb.BombFactory;
 import com.nangorblast.entity.bomb.BombType;
 import com.nangorblast.entity.enemy.Draco;
 import com.nangorblast.entity.enemy.Enemy;
+import com.nangorblast.entity.enemy.ChaseEnemy;
+import com.nangorblast.entity.enemy.PatrolRoute;
 import com.nangorblast.entity.player.Player;
 import com.nangorblast.entity.powerup.PowerUp;
 import com.nangorblast.entity.powerup.PowerUpType;
@@ -16,6 +18,7 @@ import com.nangorblast.map.GameMap;
 import com.nangorblast.map.Tile;
 import com.nangorblast.util.Grid;
 import com.nangorblast.util.Position;
+import java.util.List;
 
 class GameSnapshotTest {
      @Test
@@ -79,5 +82,22 @@ class GameSnapshotTest {
 
         assertEquals(Sprite.POWERUP_REMOTE, s.grid()[0][1]);
         assertEquals(Sprite.POWERUP_HEART, s.grid()[0][2]);
+    }
+
+    @Test
+    void chaseEnemyPakaiGambarSendiri() {
+        Grid<Tile> grid = new Grid<>(3, 3);
+        for (int y = 0; y < 3; y++) {
+            for (int x = 0; x < 3; x++) {
+                grid.set(new Position(x, y), Tile.floor());
+            }
+        }
+        GameContext ctx = new GameContext(new GameMap(grid, new Position(2, 2)), new Player(new Position(0, 0)));
+        Position posisi = new Position(2, 0);
+        ctx.getEnemies().add(new ChaseEnemy(posisi, new PatrolRoute(List.of(posisi))));
+
+        GameSnapshot s = GameSnapshot.from(ctx);
+
+        assertEquals(Sprite.ENEMY_CHASE, s.grid()[0][2]);
     }
 }

@@ -1,13 +1,14 @@
 package com.nangorblast.map;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
 import com.nangorblast.core.GameConfig;
 import com.nangorblast.exception.InvalidMapException;
 import com.nangorblast.util.Grid;
 import com.nangorblast.util.PathFinder;
 import com.nangorblast.util.Position;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Set;
 
 /**
  * Memvalidasi layout map sebelum dimainkan atau disimpan (F00.3).
@@ -37,9 +38,6 @@ public class MapValidator {
     // Semua simbol sah: tile (# D R .), spawn (P E B X), dan power-up (+ f s r h) pada legenda F07.2. */
     private static final Set<Character> VALID_SYMBOLS =
             Set.of('#', 'D', 'R', '.', 'P', 'E', 'B', 'X', '+', 'f', 's', 'r', 'h');
-
-    // TODO: pindahkan ke GameConfig bila A1 menambahkannya (angka gameplay tidak boleh tersebar).
-    private static final int NORMAL_ENEMY_COUNT = 5;
 
     /**
      * Versi praktis untuk layout yang dibaca per baris dari file.
@@ -107,7 +105,7 @@ public class MapValidator {
 
     private void checkSpawnCounts(char[][] layout) throws InvalidMapException {
         requireExactly(layout, PLAYER_SPAWN, 1, "pemain (P)");
-        requireExactly(layout, ENEMY_SPAWN, NORMAL_ENEMY_COUNT, "Normal Enemy (E)");
+        requireExactly(layout, ENEMY_SPAWN, GameConfig.NORMAL_ENEMY_COUNT, "Normal Enemy (E)");
         requireExactly(layout, BOSS_SPAWN, 1, "boss (B)");
         requireExactly(layout, EXIT, 1, "pintu keluar (X)");
         if (findSymbol(layout, REMOTE_DETONATOR).isEmpty()) {

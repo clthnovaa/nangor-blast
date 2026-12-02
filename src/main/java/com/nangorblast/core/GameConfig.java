@@ -34,7 +34,10 @@ public final class GameConfig {
     public static final int BOSS_DAMAGE_PUMPED_BOMB = 2;
 
     // Enemy
+    public static final int NORMAL_ENEMY_COUNT = 5;
     public static final int NORMAL_ENEMY_HEALTH = 1;
+    public static final long NORMAL_ENEMY_MOVE_INTERVAL_MS = 500;
+    public static final int NORMAL_ENEMY_CONTACT_DAMAGE = 1;
     public static final int CHASE_DETECTION_TILES = 3;
 
     // Boss Draco
