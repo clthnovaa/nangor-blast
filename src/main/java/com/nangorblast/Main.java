@@ -16,15 +16,15 @@ import com.googlecode.lanterna.terminal.DefaultTerminalFactory;
 import com.nangorblast.controller.Command;
 import com.nangorblast.controller.InputHandler;
 import com.nangorblast.core.GameConfig;
-import com.nangorblast.core.GameContext;
 import com.nangorblast.core.GameEngine;
-import com.nangorblast.core.GameEventType;
 import com.nangorblast.entity.block.DestructibleBlock;
 import com.nangorblast.entity.block.IndestructibleBlock;
 import com.nangorblast.entity.block.ReinforcedBlock;
 import com.nangorblast.entity.bomb.Bomb;
+import com.nangorblast.entity.enemy.ChaseEnemy;
 import com.nangorblast.entity.enemy.Draco;
 import com.nangorblast.entity.enemy.Enemy;
+import com.nangorblast.entity.enemy.PatrolEnemy;
 import com.nangorblast.entity.explosion.Explosion;
 import com.nangorblast.entity.player.Player;
 import com.nangorblast.entity.powerup.PowerUp;
@@ -32,8 +32,8 @@ import com.nangorblast.entity.powerup.PowerUpType;
 import com.nangorblast.exception.InvalidMapException;
 import com.nangorblast.map.EntityFactory;
 import com.nangorblast.map.MapLoader;
+import com.nangorblast.map.PatrolRouteBuilder;
 import com.nangorblast.map.TileType;
-import com.nangorblast.util.Position;
 import com.nangorblast.view.GameOverView;
 import com.nangorblast.view.GameSnapshot;
 import com.nangorblast.view.GuiRenderer;
@@ -139,7 +139,7 @@ public final class Main {
             InputHandler inputHandler,
             boolean enableTerminalInputTask) throws InvalidMapException, InterruptedException, ExecutionException {
 
-        EntityFactory factory = buildEntityFactory();
+        EntityFactory factory = buildEntityFactory(PatrolRouteBuilder.dariFile(mapPath));
         MapLoader loader = new MapLoader(factory);
         GameEngine engine = new GameEngine(loader, mapPath);
 
@@ -203,33 +203,17 @@ public final class Main {
         return finished.get();
     }
 
-    /** Mendaftarkan seluruh pembuat entitas dari modul A2, A3, A4 (serta placeholder sementara untuk A5). */
-    private static EntityFactory buildEntityFactory() {
+    /** Mendaftarkan seluruh pembuat entitas dari modul A2, A3, A4, A5. */
+    private static EntityFactory buildEntityFactory(PatrolRouteBuilder jalur) {
         return new EntityFactory()
                 .playerCreator(Player::new)
                 .blockCreator(TileType.INDESTRUCTIBLE, IndestructibleBlock::new)
                 .blockCreator(TileType.DESTRUCTIBLE, DestructibleBlock::new)
                 .blockCreator(TileType.REINFORCED, ReinforcedBlock::new)
-                .addNormalEnemyCreator(PlaceholderNormalEnemy::new)
+                .addNormalEnemyCreator(posisi -> new PatrolEnemy(posisi, jalur.buat(posisi)))
+                .addNormalEnemyCreator(posisi -> new ChaseEnemy(posisi, jalur.buat(posisi)))
                 .bossCreator(Draco::new)
                 .remotePowerUpCreator(posisi -> new PowerUp(PowerUpType.REMOTE_DETONATOR, posisi));
-    }
-
-    /** Placeholder sementara untuk Normal Enemy ('E') sebelum modul A5 (PatrolEnemy/ChaseEnemy) digabung. */
-    private static final class PlaceholderNormalEnemy extends Enemy {
-        private PlaceholderNormalEnemy(Position position) {
-            super(position, 1, 100);
-        }
-
-        @Override
-        public void update(long deltaMs, GameContext ctx) {
-            // Menunggu implementasi AI NormalEnemy dari modul A5
-        }
-
-        @Override
-        public GameEventType getDeathEventType() {
-            return GameEventType.ENEMY_KILLED;
-        }
     }
 
     /**
