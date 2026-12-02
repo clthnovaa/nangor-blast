@@ -3,6 +3,7 @@ package com.nangorblast.view;
 import com.googlecode.lanterna.TextColor;
 import com.googlecode.lanterna.graphics.TextGraphics;
 import com.googlecode.lanterna.screen.Screen;
+import com.nangorblast.core.GameState;
 import java.io.IOException;
 import java.util.logging.Logger;
 
@@ -63,6 +64,9 @@ public class TerminalRenderer implements  Renderer {
                 + "   Jenis: " + snapshot.selectedBombType());
         if (snapshot.invulnerable()) {
             tg.putString(0, y + 2, "(kebal)");
+        }
+        if (snapshot.state() == GameState.PAUSED) {
+            tg.putString(0, y + 3, "== PAUSE == tekan P untuk lanjut");
         }
         if (!pesan.isEmpty()) {
             tg.putString(0, y + 4, pesan);
