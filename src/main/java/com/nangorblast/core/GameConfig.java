@@ -22,6 +22,7 @@ public final class GameConfig {
     public static final int SPEED_UP_BONUS_PERCENT = 50;
     public static final int SPEED_UP_MAX_BONUS_PERCENT = 100;
     public static final long INVULNERABLE_MS = 1500;
+    public static final long PLAYER_BASE_MOVE_INTERVAL_MS = 200;
 
     // Bomb & explosion
     public static final long NORMAL_FUSE_MS = 3000;
@@ -58,4 +59,5 @@ public final class GameConfig {
     public static final long BOMB_MAP_TICK_MS = 50;
     public static final long PRINT_MAP_TICK_MS = 33; // ~30 fps
     public static final long GAME_TIMER_TICK_MS = 1000;
+    public static final long GAME_PROCESS_TICK_MS = 50; // cek IS GAME OVER?
 }

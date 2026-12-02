@@ -3,19 +3,230 @@ package com.nangorblast;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.logging.FileHandler;
 import java.util.logging.Handler;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.logging.SimpleFormatter;
 
-/** Entry point Nangor Blast. TODO(A1): buat GameEngine, hubungkan dengan MenuView (A2). */
+import com.googlecode.lanterna.screen.Screen;
+import com.googlecode.lanterna.terminal.DefaultTerminalFactory;
+import com.nangorblast.controller.Command;
+import com.nangorblast.controller.InputHandler;
+import com.nangorblast.core.GameConfig;
+import com.nangorblast.core.GameContext;
+import com.nangorblast.core.GameEngine;
+import com.nangorblast.core.GameEventType;
+import com.nangorblast.entity.block.DestructibleBlock;
+import com.nangorblast.entity.block.IndestructibleBlock;
+import com.nangorblast.entity.block.ReinforcedBlock;
+import com.nangorblast.entity.bomb.Bomb;
+import com.nangorblast.entity.enemy.Draco;
+import com.nangorblast.entity.enemy.Enemy;
+import com.nangorblast.entity.explosion.Explosion;
+import com.nangorblast.entity.player.Player;
+import com.nangorblast.exception.InvalidMapException;
+import com.nangorblast.map.EntityFactory;
+import com.nangorblast.map.MapLoader;
+import com.nangorblast.map.TileType;
+import com.nangorblast.util.Position;
+import com.nangorblast.view.GameOverView;
+import com.nangorblast.view.GameSnapshot;
+import com.nangorblast.view.GuiRenderer;
+import com.nangorblast.view.MenuOption;
+import com.nangorblast.view.MenuView;
+import com.nangorblast.view.Renderer;
+import com.nangorblast.view.TerminalRenderer;
+
+/** Entry point Nangor Blast (A1): merakit EntityFactory, MapLoader, GameEngine, dan alur Menu-Game-GameOver. */
 public final class Main {
+    private static final Logger log = Logger.getLogger(Main.class.getName());
+    private static final long PLAYER_LOOP_MS = 50L;
+    private static final long BOMB_LOOP_MS = 50L;
+    private static final long ENEMY_LOOP_MS = 100L;
+    private static final long RENDER_LOOP_MS = 33L; // ~30 fps
+
     private Main() { }
 
     public static void main(String[] args) {
         setupLogging();
-        // Diisi setelah GameEngine & MapLoader selesai (tahap berikutnya).
+        boolean guiMode = hasGuiFlag(args);
+        try {
+            if (guiMode) {
+                runGuiMode();
+            } else {
+                runTerminalMode();
+            }
+        } catch (Exception e) {
+            log.log(Level.SEVERE, "Aplikasi berhenti karena error fatal", e);
+            System.err.println("Terjadi kesalahan saat menjalankan game: " + e.getMessage());
+        }
+    }
+
+    private static boolean hasGuiFlag(String[] args) {
+        if (args == null) {
+            return false;
+        }
+        for (String arg : args) {
+            if ("--gui".equalsIgnoreCase(arg)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Mode GUI (make run-gui): langsung meluncurkan window Swing dan memulai permainan. */
+    private static void runGuiMode() throws InvalidMapException, InterruptedException, ExecutionException {
+        InputHandler inputHandler = new InputHandler(null);
+        GuiRenderer gui = new GuiRenderer(inputHandler);
+        gui.tampilkan(GameConfig.MAP_WIDTH, GameConfig.MAP_HEIGHT);
+        Renderer renderer = gui;
+        playSingleSession(GameConfig.MAP_PATH, renderer, inputHandler, false);
+    }
+
+    /** Mode Terminal Lanterna (make run): Menu -> Gameplay -> Game Over loop. */
+    private static void runTerminalMode() throws IOException {
+        DefaultTerminalFactory terminalFactory = new DefaultTerminalFactory();
+        boolean windows = System.getProperty("os.name").toLowerCase().contains("win");
+        terminalFactory.setPreferTerminalEmulator(windows);
+        try (Screen screen = terminalFactory.createScreen()) {
+            screen.startScreen();
+            screen.setCursorPosition(null);
+
+            MenuView menuView = new MenuView(screen);
+            GameOverView gameOverView = new GameOverView(screen);
+            Renderer renderer = new TerminalRenderer(screen);
+
+            boolean running = true;
+            while (running) {
+                MenuOption choice = menuView.show();
+                switch (choice) {
+                    case START_GAME -> {
+                        InputHandler inputHandler = new InputHandler(screen);
+                        try {
+                            GameEngine.GameResult result = playSingleSession(
+                                    GameConfig.MAP_PATH, renderer, inputHandler, true);
+                            if (result != null) {
+                                gameOverView.show(result.state(), result.score());
+                            }
+                        } catch (InvalidMapException e) {
+                            log.log(Level.SEVERE, "Gagal memuat map default", e);
+                        } catch (InterruptedException | ExecutionException e) {
+                            Thread.currentThread().interrupt();
+                            running = false;
+                        }
+                    }
+                    case HOW_TO_PLAY -> menuView.showHowToPlay();
+                    case MAP_MAKER, PLAY_CUSTOM_MAP -> {
+                        // Fitur Map Maker / Custom Map dikelola oleh modul A5
+                        menuView.showHowToPlay();
+                    }
+                    case EXIT -> running = false;
+                }
+            }
+            screen.stopScreen();
+        }
+    }
+
+    /** Merakit pabrik entitas, memuat map, dan menjalankan satu sesi GameEngine hingga WIN/LOSE. */
+    private static GameEngine.GameResult playSingleSession(
+            String mapPath,
+            Renderer renderer,
+            InputHandler inputHandler,
+            boolean enableTerminalInputTask) throws InvalidMapException, InterruptedException, ExecutionException {
+
+        EntityFactory factory = buildEntityFactory();
+        MapLoader loader = new MapLoader(factory);
+        GameEngine engine = new GameEngine(loader, mapPath);
+
+        if (enableTerminalInputTask) {
+            engine.registerBackgroundTask("user-input", inputHandler);
+        }
+
+        // Loop aksi player & pemrosesan input (pausable = false agar input resume tetap terbaca)
+        engine.registerLoop("player-action", PLAYER_LOOP_MS, false, (deltaMs, ctx) -> {
+            Command cmd;
+            while ((cmd = inputHandler.poll()) != null) {
+                final Command currentCmd = cmd;
+                ctx.write(() -> currentCmd.execute(ctx));
+            }
+            ctx.write(() -> {
+                if (ctx.getState().isRunning()) {
+                    ctx.getPlayer().update(deltaMs, ctx);
+                }
+            });
+        });
+
+        // Loop bomb & ledakan (A3)
+        engine.registerLoop("bomb-map-loop", BOMB_LOOP_MS, true, (deltaMs, ctx) -> ctx.write(() -> {
+            for (Bomb bomb : ctx.getBombs()) {
+                if (bomb.isActive()) {
+                    bomb.update(deltaMs, ctx);
+                }
+            }
+            ctx.getBombs().removeIf(b -> !b.isActive());
+
+            for (Explosion explosion : ctx.getExplosions()) {
+                if (explosion.isActive()) {
+                    explosion.update(deltaMs, ctx);
+                }
+            }
+            ctx.getExplosions().removeIf(ex -> !ex.isActive());
+        }));
+
+        // Loop musuh & boss Draco (A4 + A5)
+        engine.registerLoop("enemy-loop", ENEMY_LOOP_MS, true, (deltaMs, ctx) -> ctx.write(() -> {
+            for (Enemy enemy : ctx.getEnemies()) {
+                if (enemy.isAlive()) {
+                    enemy.update(deltaMs, ctx);
+                }
+            }
+        }));
+
+        // Loop render layar (~30 fps, pausable = false agar layar pause tetap tergambar)
+        engine.registerLoop("print-map", RENDER_LOOP_MS, false, (deltaMs, ctx) -> {
+            GameSnapshot snapshot = ctx.read(() -> GameSnapshot.from(ctx));
+            renderer.render(snapshot);
+        });
+
+        CompletableFuture<GameEngine.GameResult> finished = new CompletableFuture<>();
+        engine.addGameOverListener(result -> {
+            inputHandler.stop();
+            finished.complete(result);
+        });
+
+        engine.start();
+        return finished.get();
+    }
+
+    /** Mendaftarkan seluruh pembuat entitas dari modul A2, A3, A4 (serta placeholder sementara untuk A5). */
+    private static EntityFactory buildEntityFactory() {
+        return new EntityFactory()
+                .playerCreator(Player::new)
+                .blockCreator(TileType.INDESTRUCTIBLE, IndestructibleBlock::new)
+                .blockCreator(TileType.DESTRUCTIBLE, DestructibleBlock::new)
+                .blockCreator(TileType.REINFORCED, ReinforcedBlock::new)
+                .addNormalEnemyCreator(PlaceholderNormalEnemy::new)
+                .bossCreator(Draco::new);
+    }
+
+    /** Placeholder sementara untuk Normal Enemy ('E') sebelum modul A5 (PatrolEnemy/ChaseEnemy) digabung. */
+    private static final class PlaceholderNormalEnemy extends Enemy {
+        private PlaceholderNormalEnemy(Position position) {
+            super(position, 1, 100);
+        }
+
+        @Override
+        public void update(long deltaMs, GameContext ctx) {
+            // Menunggu implementasi AI NormalEnemy dari modul A5
+        }
+
+        @Override
+        public GameEventType getDeathEventType() {
+            return GameEventType.ENEMY_KILLED;
+        }
     }
 
     /**
