@@ -1,0 +1,33 @@
+package com.nangorblast.view;
+
+public enum Sprite {
+    FLOOR('.'),
+    INDESTRUCTIBLE('#'),
+    DESTRUCTIBLE('D'),
+    REINFORCED('R'),
+    EXIT('X'),
+    PLAYER('P'),
+    ENEMY('E'),
+    BOSS('B'),
+    BOSS_VULNERABLE('B'),
+    BOSS_PHASE2('B'),
+    BOMB_NORMAL('o'),
+    BOMB_PUMPED('O'),
+    BOMB_REMOTE('@'),
+    EXPLOSION('*'),
+    WARNING('!'),
+    ATTACK_FIRE('*'),
+    ATTACK_BITE('*'),
+    ATTACK_WIND('*'),
+    POWERUP('+');
+
+    private final char symbol;
+
+    Sprite(char symbol) {
+        this.symbol = symbol;
+    }
+
+    public char symbol() {
+        return symbol;
+    }
+}
