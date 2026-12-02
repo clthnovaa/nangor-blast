@@ -10,6 +10,8 @@ import com.nangorblast.entity.bomb.BombType;
 import com.nangorblast.entity.enemy.Draco;
 import com.nangorblast.entity.enemy.Enemy;
 import com.nangorblast.entity.player.Player;
+import com.nangorblast.entity.powerup.PowerUp;
+import com.nangorblast.entity.powerup.PowerUpType;
 import com.nangorblast.map.GameMap;
 import com.nangorblast.map.Tile;
 import com.nangorblast.util.Grid;
@@ -59,5 +61,23 @@ class GameSnapshotTest {
         assertEquals(Sprite.BOMB_PUMPED, s.grid()[0][2]);
         assertEquals(Sprite.BOMB_REMOTE, s.grid()[2][0]);
         assertEquals(BombType.NORMAL, s.selectedBombType());
+    }
+
+    @Test
+    void powerUpDigambarSesuaiJenis() {
+        Grid<Tile> grid = new Grid<>(3, 3);
+        for (int y = 0; y < 3; y++) {
+            for (int x = 0; x < 3; x++) {
+                grid.set(new Position(x, y), Tile.floor());
+            }
+        }
+        GameContext ctx = new GameContext(new GameMap(grid, new Position(2, 2)), new Player(new Position(0, 0)));
+        ctx.getPowerUps().add(new PowerUp(PowerUpType.REMOTE_DETONATOR, new Position(1, 0)));
+        ctx.getPowerUps().add(new PowerUp(PowerUpType.HEART, new Position(2, 0)));
+
+        GameSnapshot s = GameSnapshot.from(ctx);
+
+        assertEquals(Sprite.POWERUP_REMOTE, s.grid()[0][1]);
+        assertEquals(Sprite.POWERUP_HEART, s.grid()[0][2]);
     }
 }

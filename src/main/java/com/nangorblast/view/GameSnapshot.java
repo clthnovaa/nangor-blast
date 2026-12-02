@@ -14,6 +14,7 @@ import com.nangorblast.entity.enemy.WingGustAttack;
 import com.nangorblast.entity.explosion.Explosion;
 import com.nangorblast.entity.player.Player;
 import com.nangorblast.entity.powerup.PowerUp;
+import com.nangorblast.entity.powerup.PowerUpType;
 import com.nangorblast.map.GameMap;
 import com.nangorblast.map.TileType;
 import com.nangorblast.util.Direction;
@@ -44,8 +45,7 @@ public record GameSnapshot(
             }
             for (PowerUp powerUp : ctx.getPowerUps()) {
                 if (powerUp.isActive()) {
-                    // TODO jenis power-up setelah kode Zafran masuk
-                    taruh(grid, powerUp.getPosition(), Sprite.POWERUP);
+                    taruh(grid, powerUp.getPosition(), spriteDariPowerUp(powerUp.getType()));
                 }
             }
             for (Bomb bomb : ctx.getBombs()) {
@@ -109,6 +109,16 @@ public record GameSnapshot(
                 case NORMAL -> Sprite.BOMB_NORMAL;
                 case PUMPED -> Sprite.BOMB_PUMPED;
                 case REMOTE -> Sprite.BOMB_REMOTE;
+            };
+        }
+
+        private static Sprite spriteDariPowerUp(PowerUpType type) {
+            return switch (type) {
+                case BOMB_UP -> Sprite.POWERUP_BOMB_UP;
+                case FIRE_UP -> Sprite.POWERUP_FIRE_UP;
+                case SPEED_UP -> Sprite.POWERUP_SPEED_UP;
+                case REMOTE_DETONATOR -> Sprite.POWERUP_REMOTE;
+                case HEART -> Sprite.POWERUP_HEART;
             };
         }
 

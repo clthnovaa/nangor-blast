@@ -24,4 +24,12 @@ class InputHandlerTest {
         assertSame(c, input.poll());
         assertNull(input.poll());
     }
+
+    @Test
+    void bindMenambahTombolBaru() {
+        InputHandler input = new InputHandler(null);
+        Command c = new PauseCommand();
+        input.bind('1', c);
+        assertSame(c, input.commandFor('1'));
+    }
 }

@@ -19,7 +19,11 @@ public enum Sprite {
     ATTACK_FIRE('*'),
     ATTACK_BITE('*'),
     ATTACK_WIND('*'),
-    POWERUP('+');
+    POWERUP_BOMB_UP('+'),
+    POWERUP_FIRE_UP('f'),
+    POWERUP_SPEED_UP('s'),
+    POWERUP_REMOTE('r'),
+    POWERUP_HEART('h');
 
     private final char symbol;
 

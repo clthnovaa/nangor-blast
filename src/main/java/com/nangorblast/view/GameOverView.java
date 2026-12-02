@@ -26,8 +26,11 @@ public class GameOverView {
         }
         tg.setForegroundColor(TextColor.ANSI.DEFAULT);
         tg.putString(2, 3, "Skor akhir: " + score);
-        tg.putString(2, 3, "Tekan tombol apa saja untuk kembali ke menu.");
+        tg.putString(2, 5, "Tekan tombol apa saja untuk kembali ke menu.");
         screen.refresh();
+        while (screen.pollInput() != null) {
+            // buang tombol sisa yang ditekan waktu masih main
+        }
         screen.readInput();
     }
 }

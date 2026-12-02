@@ -1,10 +1,10 @@
 package com.nangorblast.controller;
 
 import java.io.IOException;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 
 import com.googlecode.lanterna.input.KeyStroke;
@@ -14,9 +14,10 @@ import com.nangorblast.util.Direction;
 
 public class InputHandler implements Runnable {
     private static final Logger log = Logger.getLogger(InputHandler.class.getName());
+    private static final long JEDA_CEK_MS = 10;
     private final Screen screen;
     private final BlockingQueue<Command> queue = new LinkedBlockingQueue<>();
-    private final Map<Character, Command> keyBindings = new HashMap<>();
+    private final Map<Character, Command> keyBindings = new ConcurrentHashMap<>();
     private volatile boolean running = true;
 
     public InputHandler(Screen screen) {
@@ -33,10 +34,12 @@ public class InputHandler implements Runnable {
 
     @Override 
     public void run() {
-        while (running) {
+        while (running && !Thread.currentThread().isInterrupted()) {
             try {
-                KeyStroke key = screen.readInput();
-                if (key.getKeyType() == KeyType.EOF) {
+                KeyStroke key = screen.pollInput();
+                if (key == null) {
+                    Thread.sleep(JEDA_CEK_MS);
+                } else if (key.getKeyType() == KeyType.EOF) {
                     running = false;
                 } else if (key.getKeyType() == KeyType.Character) {
                     submit(commandFor(key.getCharacter()));
@@ -44,8 +47,14 @@ public class InputHandler implements Runnable {
             } catch (IOException e) {
                 log.warning("Gagal membaca keyboard: " + e.getMessage());
                 running = false;
+            } catch (InterruptedException e) {
+                return;
             }
         }
+    }
+
+    public void bind(char key, Command command) {
+        keyBindings.put(Character.toLowerCase(key), command);
     }
 
     public Command commandFor(char key) {
