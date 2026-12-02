@@ -233,9 +233,12 @@ public class GuiRenderer implements Renderer {
             g.fillRect(0, 0, lebar, yAtas);
             g.setColor(Color.WHITE);
             g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 36));
-            tulisTengah(g, "PAUSE", lebar, yAtas / 2);
-            g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
-            tulisTengah(g, "Tekan P untuk lanjut", lebar, yAtas / 2 + 30);
+            tulisTengah(g, "PAUSE", lebar, yAtas / 2 - 50);
+            g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 18));
+            PauseOption[] pilihan = PauseOption.values();
+            for (int i = 0; i < pilihan.length; i++) {
+                tulisTengah(g, (i + 1) + ". " + pilihan[i].getLabel(), lebar, yAtas / 2 + i * 30);
+            }
         }
     }
 
@@ -272,7 +275,11 @@ public class GuiRenderer implements Renderer {
             case ATTACK_FIRE -> "attack_fire";
             case ATTACK_BITE -> "attack_bite";
             case ATTACK_WIND -> "attack_wind";
-            case POWERUP -> "powerup_bomb_up";
+            case POWERUP_BOMB_UP -> "powerup_bomb_up";
+            case POWERUP_FIRE_UP -> "powerup_fire_up";
+            case POWERUP_SPEED_UP -> "powerup_speed_up";
+            case POWERUP_REMOTE -> "powerup_remote";
+            case POWERUP_HEART -> "powerup_heart";
         };
     }
 

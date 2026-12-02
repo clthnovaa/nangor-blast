@@ -15,6 +15,7 @@ import com.googlecode.lanterna.screen.Screen;
 import com.googlecode.lanterna.terminal.DefaultTerminalFactory;
 import com.nangorblast.controller.Command;
 import com.nangorblast.controller.InputHandler;
+import com.nangorblast.controller.PauseMenuCommand;
 import com.nangorblast.core.GameConfig;
 import com.nangorblast.core.GameEngine;
 import com.nangorblast.entity.block.DestructibleBlock;
@@ -39,6 +40,7 @@ import com.nangorblast.view.GameSnapshot;
 import com.nangorblast.view.GuiRenderer;
 import com.nangorblast.view.MenuOption;
 import com.nangorblast.view.MenuView;
+import com.nangorblast.view.PauseOption;
 import com.nangorblast.view.Renderer;
 import com.nangorblast.view.TerminalRenderer;
 
@@ -85,7 +87,11 @@ public final class Main {
         GuiRenderer gui = new GuiRenderer(inputHandler);
         gui.tampilkan(GameConfig.MAP_WIDTH, GameConfig.MAP_HEIGHT);
         Renderer renderer = gui;
-        playSingleSession(GameConfig.MAP_PATH, renderer, inputHandler, false);
+        GameEngine.GameResult hasil = playSingleSession(GameConfig.MAP_PATH, renderer, inputHandler, false);
+        if (hasil == null) {
+            // Mode GUI belum punya menu utama, jadi "Kembali ke menu utama" menutup game
+            System.exit(0);
+        }
     }
 
     /** Mode Terminal Lanterna (make run): Menu -> Gameplay -> Game Over loop. */
@@ -194,13 +200,23 @@ public final class Main {
         });
 
         CompletableFuture<GameEngine.GameResult> finished = new CompletableFuture<>();
+        Runnable keMenuUtama = () -> finished.complete(null);
+        PauseOption[] pilihan = PauseOption.values();
+        for (int i = 0; i < pilihan.length; i++) {
+            char tombol = (char) ('1' + i);
+            inputHandler.bind(tombol, new PauseMenuCommand(pilihan[i], engine, keMenuUtama));
+        }
+
         engine.addGameOverListener(result -> {
             inputHandler.stop();
             finished.complete(result);
         });
 
         engine.start();
-        return finished.get();
+        GameEngine.GameResult hasil = finished.get();
+        inputHandler.stop();
+        engine.stop();
+        return hasil;
     }
 
     /** Mendaftarkan seluruh pembuat entitas dari modul A2, A3, A4, A5. */

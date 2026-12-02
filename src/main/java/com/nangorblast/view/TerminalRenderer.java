@@ -65,11 +65,15 @@ public class TerminalRenderer implements  Renderer {
         if (snapshot.invulnerable()) {
             tg.putString(0, y + 2, "(kebal)");
         }
-        if (snapshot.state() == GameState.PAUSED) {
-            tg.putString(0, y + 3, "== PAUSE == tekan P untuk lanjut");
-        }
         if (!pesan.isEmpty()) {
-            tg.putString(0, y + 4, pesan);
+            tg.putString(0, y + 3, pesan);
+        }
+        if (snapshot.state() == GameState.PAUSED) {
+            tg.putString(0, y + 4, "== PAUSE ==");
+            PauseOption[] pilihan = PauseOption.values();
+            for (int i = 0; i < pilihan.length; i++) {
+                tg.putString(2, y + 5 + i, (i + 1) + ". " + pilihan[i].getLabel());
+            }
         }
     }
 }
