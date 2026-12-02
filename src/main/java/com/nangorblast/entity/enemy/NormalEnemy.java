@@ -27,13 +27,6 @@ import com.nangorblast.util.Position;
  */
 public abstract class NormalEnemy extends Enemy {
 
-    // TODO: pindahkan angka-angka ini ke GameConfig bila A1 menambahkannya.
-    private static final int HEALTH = 1;
-    private static final int SCORE = 100;
-    /** Satu langkah tiap 500 ms (2 tile per detik); sesuaikan setelah uji main. */
-    static final long MOVE_INTERVAL_MS = 500;
-    private static final int CONTACT_DAMAGE = 1;
-
     /**
      * Id aktivasi kontak dibuat negatif dan menurun agar tidak bentrok dengan id ledakan atau
      * serangan boss. Ini usulan; sepakati dengan A2 yang menyimpan {@code hitActivationIds}.
@@ -47,7 +40,7 @@ public abstract class NormalEnemy extends Enemy {
     private long contactActivationId;
 
     protected NormalEnemy(Position position) {
-        super(position, HEALTH, SCORE);
+        super(position, GameConfig.NORMAL_ENEMY_HEALTH, GameConfig.SCORE_NORMAL_ENEMY);
     }
 
     @Override
@@ -61,8 +54,8 @@ public abstract class NormalEnemy extends Enemy {
             return;
         }
         moveTimerMs += deltaMs;
-        if (moveTimerMs >= MOVE_INTERVAL_MS) {
-            moveTimerMs -= MOVE_INTERVAL_MS;
+        if (moveTimerMs >= GameConfig.NORMAL_ENEMY_MOVE_INTERVAL_MS) {
+            moveTimerMs -= GameConfig.NORMAL_ENEMY_MOVE_INTERVAL_MS;
             decideNextMove(world).ifPresent(next -> tryMove(next, world));
         }
         attackPlayerOnContact(world);
@@ -102,7 +95,7 @@ public abstract class NormalEnemy extends Enemy {
         }
         touchingPlayer = touching;
         if (touching) {
-            player.takeDamage(CONTACT_DAMAGE,
+            player.takeDamage(GameConfig.NORMAL_ENEMY_CONTACT_DAMAGE,
                     new DamageSource(DamageType.ENEMY_CONTACT, contactActivationId, this));
         }
     }

@@ -81,17 +81,37 @@ public final class Main {
         return false;
     }
 
-    /** Mode GUI (make run-gui): langsung meluncurkan window Swing dan memulai permainan. */
-    private static void runGuiMode() throws InvalidMapException, InterruptedException, ExecutionException {
+    /** Mode GUI (make run-gui): Menu -> Gameplay -> Game Over loop di window Swing. */
+    private static void runGuiMode() throws InterruptedException, ExecutionException {
         InputHandler inputHandler = new InputHandler(null);
         GuiRenderer gui = new GuiRenderer(inputHandler);
         gui.tampilkan(GameConfig.MAP_WIDTH, GameConfig.MAP_HEIGHT);
-        Renderer renderer = gui;
-        GameEngine.GameResult hasil = playSingleSession(GameConfig.MAP_PATH, renderer, inputHandler, false);
-        if (hasil == null) {
-            // Mode GUI belum punya menu utama, jadi "Kembali ke menu utama" menutup game
-            System.exit(0);
+
+        boolean running = true;
+        while (running) {
+            MenuOption choice = gui.pilihMenu();
+            switch (choice) {
+                case START_GAME -> {
+                    gui.mulaiMain();
+                    try {
+                        GameEngine.GameResult result = playSingleSession(
+                                GameConfig.MAP_PATH, gui, inputHandler, false);
+                        if (result != null) {
+                            gui.tampilkanGameOver(result.state(), result.score());
+                        }
+                    } catch (InvalidMapException e) {
+                        log.log(Level.SEVERE, "Gagal memuat map default", e);
+                    }
+                }
+                case HOW_TO_PLAY -> gui.tampilkanCaraMain();
+                case MAP_MAKER, PLAY_CUSTOM_MAP -> {
+                    // Fitur Map Maker / Custom Map dikelola oleh modul A5
+                    gui.tampilkanCaraMain();
+                }
+                case EXIT -> running = false;
+            }
         }
+        System.exit(0);
     }
 
     /** Mode Terminal Lanterna (make run): Menu -> Gameplay -> Game Over loop. */

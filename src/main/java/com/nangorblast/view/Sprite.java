@@ -8,6 +8,7 @@ public enum Sprite {
     EXIT('X'),
     PLAYER('P'),
     ENEMY('E'),
+    ENEMY_CHASE('E'),
     BOSS('B'),
     BOSS_VULNERABLE('B'),
     BOSS_PHASE2('B'),

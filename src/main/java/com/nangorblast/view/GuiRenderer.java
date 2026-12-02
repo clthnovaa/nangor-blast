@@ -2,6 +2,7 @@ package com.nangorblast.view;
 
 import com.nangorblast.controller.InputHandler;
 import com.nangorblast.core.GameState;
+import com.nangorblast.exception.InvalidMenuInputException;
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Composite;
@@ -16,6 +17,8 @@ import java.io.IOException;
 import java.net.URL;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.Map;
 import java.util.logging.Logger;
 import javax.imageio.ImageIO;
@@ -35,11 +38,25 @@ public class GuiRenderer implements Renderer {
     private volatile GameSnapshot snapshot;
     private volatile String pesan = "";
     private static final long DURASI_GESER_MS = 120;
+    private static final long JEDA_GAME_OVER_MS = 500;
     private int tujuanX = -1;
     private int tujuanY = -1;
     private double asalPx;
     private double asalPy;
     private long mulaiGeser;
+
+    private enum Layar { MENU, CARA_MAIN, MAIN, GAME_OVER }
+
+    private final BlockingQueue<Character> tombolLayar = new LinkedBlockingQueue<>();
+    private final BufferedImage latarMenu = muatGambar("menu_background");
+    private final BufferedImage logo = muatGambar("logo");
+    private final BufferedImage tombol = muatGambar("button");
+    private final BufferedImage gambarMenang = muatGambar("gameover_win");
+    private final BufferedImage gambarKalah = muatGambar("gameover_lose");
+    private volatile Layar layar = Layar.MENU;
+    private volatile String pesanMenu = "";
+    private volatile GameState hasilAkhir;
+    private volatile int skorAkhir;
 
     public GuiRenderer(InputHandler input) {
         this.input = input;
@@ -56,9 +73,17 @@ public class GuiRenderer implements Renderer {
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
-                GameSnapshot s = snapshot;
-                if (s != null) {
-                    gambarFrame((Graphics2D) g, s);
+                Graphics2D g2 = (Graphics2D) g;
+                switch (layar) {
+                    case MENU -> gambarMenu(g2);
+                    case CARA_MAIN -> gambarCaraMain(g2);
+                    case GAME_OVER -> gambarGameOver(g2);
+                    case MAIN -> {
+                        GameSnapshot s = snapshot;
+                        if (s != null) {
+                            gambarFrame(g2, s);
+                        }
+                    }
                 }
             }
         };
@@ -73,7 +98,11 @@ public class GuiRenderer implements Renderer {
             frame.addKeyListener(new KeyAdapter() {
                 @Override
                 public void keyPressed(KeyEvent e) {
-                    input.submit(input.commandFor(e.getKeyChar()));
+                    if (layar == Layar.MAIN) {
+                        input.submit(input.commandFor(e.getKeyChar()));
+                    } else {
+                        tombolLayar.offer(e.getKeyChar());
+                    }
                 }
             });
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -83,6 +112,43 @@ public class GuiRenderer implements Renderer {
             frame.setVisible(true);
             new Timer(16, e -> panel.repaint()).start();
         });
+    }
+
+    public MenuOption pilihMenu() throws InterruptedException {
+        pesanMenu = "";
+        tombolLayar.clear();
+        layar = Layar.MENU;
+        while (true) {
+            char c = tombolLayar.take();
+            try {
+                return MenuView.pilih(c);
+            } catch (InvalidMenuInputException e) {
+                pesanMenu = e.getMessage();
+            }
+        }
+    }
+
+    public void tampilkanCaraMain() throws InterruptedException {
+        tombolLayar.clear();
+        layar = Layar.CARA_MAIN;
+        tombolLayar.take();
+    }
+
+    public void mulaiMain() {
+        while (input.poll() != null) {
+            // buang perintah sisa dari permainan sebelumnya
+        }
+        snapshot = null;
+        layar = Layar.MAIN;
+    }
+
+    public void tampilkanGameOver(GameState hasil, int skor) throws InterruptedException {
+        hasilAkhir = hasil;
+        skorAkhir = skor;
+        layar = Layar.GAME_OVER;
+        Thread.sleep(JEDA_GAME_OVER_MS);
+        tombolLayar.clear();
+        tombolLayar.take();
     }
 
     @Override
@@ -134,7 +200,7 @@ public class GuiRenderer implements Renderer {
             gambarCadangan(g, sprite, px, py);
             return;
         }
-        boolean adaBayangan = sprite == Sprite.ENEMY || sprite == Sprite.BOSS
+        boolean adaBayangan = sprite == Sprite.ENEMY || sprite == Sprite.ENEMY_CHASE || sprite == Sprite.BOSS
                 || sprite == Sprite.BOSS_VULNERABLE || sprite == Sprite.BOSS_PHASE2
                 || sprite == Sprite.BOMB_NORMAL || sprite == Sprite.BOMB_PUMPED || sprite == Sprite.BOMB_REMOTE;
         if (adaBayangan) {
@@ -242,6 +308,59 @@ public class GuiRenderer implements Renderer {
         }
     }
 
+    private void gambarMenu(Graphics2D g) {
+        int lebar = panel.getWidth();
+        int tinggi = panel.getHeight();
+        g.drawImage(latarMenu, 0, 0, lebar, tinggi, null);
+        g.drawImage(logo, (lebar - 400) / 2, 20, 400, 97, null);
+        MenuOption[] semua = MenuOption.values();
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 18));
+        for (int i = 0; i < semua.length; i++) {
+            int y = 135 + i * 62;
+            g.drawImage(tombol, (lebar - 240) / 2, y, 240, 56, null);
+            g.setColor(new Color(60, 30, 10));
+            tulisTengah(g, (i + 1) + ". " + semua[i].getLabel(), lebar, y + 34);
+        }
+        g.setColor(new Color(0, 0, 0, 140));
+        g.fillRect(0, 448, lebar, tinggi - 448);
+        g.setColor(Color.WHITE);
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
+        tulisTengah(g, "Tekan angka 1-" + semua.length, lebar, 472);
+        if (!pesanMenu.isEmpty()) {
+            g.setColor(new Color(255, 120, 110));
+            tulisTengah(g, pesanMenu, lebar, 500);
+        }
+    }
+
+    private void gambarCaraMain(Graphics2D g) {
+        int lebar = panel.getWidth();
+        int tinggi = panel.getHeight();
+        g.drawImage(latarMenu, 0, 0, lebar, tinggi, null);
+        g.setColor(new Color(0, 0, 0, 170));
+        g.fillRect(20, 20, lebar - 40, tinggi - 40);
+        g.setColor(Color.WHITE);
+        g.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 14));
+        for (int i = 0; i < MenuView.CARA_MAIN.length; i++) {
+            g.drawString(MenuView.CARA_MAIN[i], 40, 50 + i * 21);
+        }
+    }
+
+    private void gambarGameOver(Graphics2D g) {
+        int lebar = panel.getWidth();
+        g.setColor(Color.BLACK);
+        g.fillRect(0, 0, lebar, panel.getHeight());
+        boolean menang = hasilAkhir == GameState.WIN;
+        g.drawImage(menang ? gambarMenang : gambarKalah, (lebar - 640) / 2, 0, 640, 400, null);
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 30));
+        g.setColor(menang ? new Color(120, 230, 90) : new Color(240, 80, 70));
+        tulisTengah(g, menang ? "MENANG!" : "GAME OVER", lebar, 440);
+        g.setColor(Color.WHITE);
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 18));
+        tulisTengah(g, "Skor akhir: " + skorAkhir, lebar, 472);
+        g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        tulisTengah(g, "Tekan tombol apa saja untuk kembali ke menu", lebar, 502);
+    }
+
     private void tulisTengah(Graphics2D g, String teks, int lebar, int y) {
         int x = (lebar - g.getFontMetrics().stringWidth(teks)) / 2;
         g.drawString(teks, x, y);
@@ -264,6 +383,7 @@ public class GuiRenderer implements Renderer {
             case EXIT -> "exit";
             case PLAYER -> "player";
             case ENEMY -> "enemy_patrol";
+            case ENEMY_CHASE -> "enemy_chase";
             case BOSS -> "draco";
             case BOSS_VULNERABLE -> "draco_vulnerable";
             case BOSS_PHASE2 -> "draco_phase2";
