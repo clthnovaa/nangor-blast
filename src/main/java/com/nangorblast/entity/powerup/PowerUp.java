@@ -4,6 +4,7 @@ import com.nangorblast.core.GameContext;
 import com.nangorblast.entity.Entity;
 import com.nangorblast.entity.player.Player;
 import com.nangorblast.util.Position;
+import com.nangorblast.core.GameEvent;
 import java.util.Objects;
 
 /**
@@ -42,10 +43,12 @@ public class PowerUp extends Entity {
      */
     public void applyTo(Player player, GameContext ctx) {
         Objects.requireNonNull(player, "player");
+        Objects.requireNonNull(ctx, "ctx");
         if (!isActive()) {
             return;
         }
         effect.apply(player);
         active = false;
+        ctx.getEventBus().publish(new GameEvent.PowerUpTaken(this));
     }
 }
