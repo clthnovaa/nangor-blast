@@ -70,7 +70,7 @@ public abstract class Bomb extends Entity implements Tickable {
         slidingDirection = null;
         slideTimerMs = 0L;
 
-        // TODO: owner.onBombExploded setelah A2 merge ke main
+        owner.onBombExploded();
 
         Explosion explosion = ExplosionCalculator.computeAndApply(this, ctx, triggeredBombs);
         ctx.getExplosions().add(explosion);
