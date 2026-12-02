@@ -1,5 +1,9 @@
 package com.nangorblast.entity.enemy;
 
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
+
 import com.nangorblast.core.GameConfig;
 import com.nangorblast.core.GameContext;
 import com.nangorblast.entity.DamageSource;
@@ -9,9 +13,6 @@ import com.nangorblast.util.Direction;
 import com.nangorblast.util.Grid;
 import com.nangorblast.util.PathFinder;
 import com.nangorblast.util.Position;
-import java.util.List;
-import java.util.Optional;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Normal Enemy (F05.2): satu nyawa, bergerak satu tile tiap interval tertentu, dan melukai
@@ -46,7 +47,7 @@ public abstract class NormalEnemy extends Enemy {
     private long contactActivationId;
 
     protected NormalEnemy(Position position) {
-        super(position, HEALTH, 1000.0 / MOVE_INTERVAL_MS, SCORE);
+        super(position, HEALTH, SCORE);
     }
 
     @Override

@@ -16,6 +16,7 @@ import com.nangorblast.entity.enemy.Enemy;
 import com.nangorblast.entity.explosion.Explosion;
 import com.nangorblast.entity.player.Player;
 import com.nangorblast.entity.powerup.PowerUp;
+import com.nangorblast.entity.powerup.PowerUpType;
 import com.nangorblast.map.GameMap;
 import com.nangorblast.map.Tile;
 import com.nangorblast.map.TileType;
@@ -168,7 +169,7 @@ class BombAndExplosionTest {
 
             @Override public GameEventType getDeathEventType() { return GameEventType.BOSS_KILLED; }
         };
-        PowerUp powerUp = new PowerUp(new Position(1, 2));
+        PowerUp powerUp = new PowerUp(PowerUpType.BOMB_UP, new Position(1, 2));
 
         ctx.getEnemies().add(normalEnemy);
         ctx.getEnemies().add(boss);

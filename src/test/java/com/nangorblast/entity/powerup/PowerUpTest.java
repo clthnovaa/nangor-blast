@@ -5,6 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.nangorblast.core.GameContext;
+import com.nangorblast.entity.player.Player;
+import com.nangorblast.map.GameMap;
+import com.nangorblast.map.Tile;
+import com.nangorblast.util.Grid;
 import com.nangorblast.util.Position;
 import java.util.List;
 import java.util.Map;
@@ -13,6 +18,16 @@ import org.junit.jupiter.api.Test;
 class PowerUpTest {
 
     private static final Position POSITION = new Position(3, 1);
+
+    private GameContext buatContext() {
+        Grid<Tile> grid = new Grid<>(3, 3);
+        for (int y = 0; y < 3; y++) {
+            for (int x = 0; x < 3; x++) {
+                grid.set(new Position(x, y), Tile.floor());
+            }
+        }
+        return new GameContext(new GameMap(grid, new Position(2, 2)), new Player(new Position(1, 1)));
+    }
 
     @Test
     void newPowerUp_isActiveAndKeepsTypeAndPosition() {
@@ -34,7 +49,7 @@ class PowerUpTest {
 
         for (PowerUpType type : PowerUpType.values()) {
             SpyPlayer player = new SpyPlayer();
-            new PowerUp(type, POSITION).applyTo(player, null);
+            new PowerUp(type, POSITION).applyTo(player, buatContext());
 
             assertEquals(List.of(expected.get(type)), player.calls, "jenis: " + type);
         }
@@ -44,7 +59,7 @@ class PowerUpTest {
     void applyTo_deactivatesThePowerUp() {
         PowerUp powerUp = new PowerUp(PowerUpType.BOMB_UP, POSITION);
 
-        powerUp.applyTo(new SpyPlayer(), null);
+        powerUp.applyTo(new SpyPlayer(), buatContext());
 
         assertFalse(powerUp.isActive());
     }
@@ -54,8 +69,8 @@ class PowerUpTest {
         PowerUp powerUp = new PowerUp(PowerUpType.FIRE_UP, POSITION);
         SpyPlayer player = new SpyPlayer();
 
-        powerUp.applyTo(player, null);
-        powerUp.applyTo(player, null);
+        powerUp.applyTo(player, buatContext());
+        powerUp.applyTo(player, buatContext());
 
         assertEquals(List.of("increaseBlastRange"), player.calls);
     }
