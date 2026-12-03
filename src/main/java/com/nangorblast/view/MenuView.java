@@ -13,25 +13,25 @@ public class MenuView {
     static final String[] CARA_MAIN = {
         "=== HOW TO PLAY ===",
         "",
-        "Tujuan: kalahkan semua musuh dan boss Draco,",
-        "lalu capai pintu keluar (X) sebelum waktu habis.",
+        "Goal: defeat all enemies and the boss Draco,",
+        "then reach the exit (X) before time runs out.",
         "",
-        "Kontrol:",
-        "  W / A / S / D : gerak atas / kiri / bawah / kanan",
-        "  B             : pasang bomb",
-        "  E             : ganti jenis bomb (Normal / Pumped / Remote)",
-        "  Q             : ledakkan Remote Bomb",
-        "  P             : pause, lalu 1 / 2 / 3 untuk memilih",
-        "  jalan ke bomb : tendang bomb (Bomb Kick)",
+        "Controls:",
+        "  W / A / S / D : move up / left / down / right",
+        "  B             : place a bomb",
+        "  E             : switch bomb type (Normal / Pumped / Remote)",
+        "  Q             : detonate Remote Bomb",
+        "  P             : pause, then 1 / 2 / 3 to choose",
+        "  walk to bomb  : kick the bomb (Bomb Kick)",
         "",
-        "Simbol:",
-        "  P player   E musuh   B boss   X exit",
-        "  # batu (tidak hancur)   D semak   R peti (hanya Pumped Bomb)",
+        "Symbols:",
+        "  P player   E enemy   B boss   X exit",
+        "  # rock (indestructible)   D bush   R chest (Pumped Bomb only)",
         "  o Normal Bomb   O Pumped Bomb   @ Remote Bomb",
-        "  * ledakan   ! area serangan Draco",
+        "  * explosion   ! Draco attack area",
         "  + Bomb Up   f Fire Up   s Speed Up   r Remote   h Heart",
         "",
-        "Tekan tombol apa saja untuk kembali ke menu."
+        "Press any key to return to the menu."
     };
 
     private final Screen screen;
@@ -50,7 +50,7 @@ public class MenuView {
             }
             try {
                 if (key.getKeyType() != KeyType.Character) {
-                    throw new InvalidMenuInputException("Gunakan tombol angka.");
+                    throw new InvalidMenuInputException("Use the number keys.");
                 }
                 return pilih(key.getCharacter());
             } catch (InvalidMenuInputException e) {
@@ -63,7 +63,7 @@ public class MenuView {
         MenuOption[] semua = MenuOption.values();
         int nomor = input - '0';
         if (nomor < 1 || nomor > semua.length) {
-            throw new InvalidMenuInputException("Input '" + input + "' tidak valid. Pilih angka 1-" + semua.length + ".");
+            throw new InvalidMenuInputException("Input '" + input + "' is invalid. Choose a number 1-" + semua.length + ".");
         }
         return semua[nomor - 1];
     }
@@ -86,7 +86,7 @@ public class MenuView {
         for (int i = 0; i < semua.length; i++) {
             tg.putString(4, 3 + i, (i + 1) + ". " + semua[i].getLabel());
         }
-        tg.putString(2, 4 + semua.length, "Pilih menu (1-" + semua.length + "):");
+        tg.putString(2, 4 + semua.length, "Choose a menu (1-" + semua.length + "):");
         if (!pesanError.isEmpty()) {
             tg.setForegroundColor(TextColor.ANSI.RED);
             tg.putString(2, 6 + semua.length, pesanError); 

@@ -62,17 +62,17 @@ public class GuiRenderer implements Renderer {
     private static final String[] INFO_MAP_MAKER = {
         "=== MAP MAKER ===",
         "",
-        "Map Maker dan Main Map Buatan ada di mode terminal.",
+        "Map Maker and Play Custom Map are in terminal mode.",
         "",
-        "Cara membuka mode terminal:",
+        "How to open terminal mode:",
         "  make run",
-        "  atau: build\\install\\nangor-blast\\bin\\nangor-blast.bat",
+        "  or: build\\install\\nangor-blast\\bin\\nangor-blast.bat",
         "",
-        "Di sana pilih menu 3 untuk membuat map,",
-        "lalu menu 4 untuk memainkannya.",
-        "Map tersimpan di folder custom_maps/.",
+        "There, choose menu 3 to create a map,",
+        "then menu 4 to play it.",
+        "Maps are saved in the custom_maps/ folder.",
         "",
-        "Tekan tombol apa saja untuk kembali ke menu."
+        "Press any key to return to the menu."
     };
 
     private enum Layar { MENU, CARA_MAIN, MAIN, GAME_OVER }
@@ -473,7 +473,7 @@ public class GuiRenderer implements Renderer {
         g.setColor(waktuHampirHabis ? new Color(255, 90, 80) : Color.WHITE);
         g.drawString(String.valueOf(s.remainingSeconds()), 178, yTeks);
         g.setColor(Color.WHITE);
-        g.drawString("Skor " + s.score(), 225, yTeks);
+        g.drawString("Score " + s.score(), 225, yTeks);
         gambarIkonDanTeks(g, gambar.get(Sprite.BOMB_NORMAL), s.activeBombs() + "/" + s.bombCapacity(), 330, yIkon, yTeks);
         gambarIkonDanTeks(g, gambar.get(Sprite.POWERUP_FIRE_UP), String.valueOf(s.blastRange()), 410, yIkon, yTeks);
         Sprite jenisBomb = GameSnapshot.spriteDariBomb(s.selectedBombType());
@@ -546,7 +546,7 @@ public class GuiRenderer implements Renderer {
         g.fillRect(0, 448, lebar, tinggi - 448);
         g.setColor(Color.WHITE);
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
-        tulisTengah(g, "Tekan angka 1-" + semua.length, lebar, 472);
+        tulisTengah(g, "Press 1-" + semua.length, lebar, 472);
         if (!pesanMenu.isEmpty()) {
             g.setColor(new Color(255, 120, 110));
             tulisTengah(g, pesanMenu, lebar, 500);
@@ -575,12 +575,12 @@ public class GuiRenderer implements Renderer {
         g.drawImage(menang ? gambarMenang : gambarKalah, (lebar - 640) / 2, 0, 640, 400, null);
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 30));
         g.setColor(menang ? new Color(120, 230, 90) : new Color(240, 80, 70));
-        tulisTengah(g, menang ? "MENANG!" : "GAME OVER", lebar, 440);
+        tulisTengah(g, menang ? "YOU WIN!" : "GAME OVER", lebar, 440);
         g.setColor(Color.WHITE);
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 18));
-        tulisTengah(g, "Skor akhir: " + skorAkhir, lebar, 472);
+        tulisTengah(g, "Final score: " + skorAkhir, lebar, 472);
         g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
-        tulisTengah(g, "Tekan tombol apa saja untuk kembali ke menu", lebar, 502);
+        tulisTengah(g, "Press any key to return to the menu", lebar, 502);
     }
 
     private void tulisTengah(Graphics2D g, String teks, int lebar, int y) {

@@ -70,15 +70,15 @@ public class TerminalRenderer implements  Renderer {
 
     private void drawHud(TextGraphics tg, GameSnapshot snapshot) {
         int y = snapshot.grid().length + 1;
-        tg.putString(0, y, "Nyawa: " + snapshot.lives()
-                + "   Skor: " + snapshot.score()
-                + "   Waktu: " + snapshot.remainingSeconds() + " dtk"
+        tg.putString(0, y, "Lives: " + snapshot.lives()
+                + "   Score: " + snapshot.score()
+                + "   Time: " + snapshot.remainingSeconds() + " s"
                 + infoTujuan(snapshot));
         tg.putString(0, y + 1, "Bomb: " + snapshot.activeBombs() + "/" + snapshot.bombCapacity()
                 + "   Range: " + snapshot.blastRange()
-                + "   Jenis: " + snapshot.selectedBombType());
+                + "   Type: " + snapshot.selectedBombType());
         if (snapshot.invulnerable()) {
-            tg.putString(0, y + 2, "(kebal)");
+            tg.putString(0, y + 2, "(invincible)");
         }
         if (!pesan.isEmpty()) {
             tg.putString(0, y + 3, pesan);
