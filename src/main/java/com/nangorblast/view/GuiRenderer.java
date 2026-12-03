@@ -7,6 +7,7 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.image.BufferedImage;
@@ -28,6 +29,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
 import com.nangorblast.controller.InputHandler;
+import com.nangorblast.core.GameConfig;
 import com.nangorblast.core.GameState;
 import com.nangorblast.exception.InvalidMenuInputException;
 
@@ -51,6 +53,7 @@ public class GuiRenderer implements Renderer {
     private static final String TOMBOL_GERAK = "wasd";
     private final Geser geserPlayer = new Geser();
     private final Map<Integer, Geser> geserMusuh = new HashMap<>();
+    private final Map<Integer, Long> mulaiLedakan = new HashMap<>();
     private volatile char tombolDitahan = 0;
 
     private static final String[] INFO_MAP_MAKER = {
@@ -103,6 +106,7 @@ public class GuiRenderer implements Renderer {
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
                 Graphics2D g2 = (Graphics2D) g;
+                g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
                 switch (layar) {
                     case MENU -> gambarMenu(g2);
                     case CARA_MAIN -> gambarCaraMain(g2);
@@ -234,6 +238,7 @@ public class GuiRenderer implements Renderer {
         boolean kedipMati = s.invulnerable() && (sekarang / 150) % 2 == 0;
         int playerX = -1;
         int playerY = -1;
+        Set<Integer> petakLedakan = new HashSet<>();
         for (int y = 0; y < grid.length; y++) {
             for (int x = 0; x < grid[y].length; x++) {
                 g.drawImage(gambar.get(Sprite.FLOOR), x * TILE, y * TILE, TILE, TILE, null);
@@ -250,14 +255,21 @@ public class GuiRenderer implements Renderer {
                     playerY = y;
                     continue;
                 }
+                if (sprite == Sprite.EXPLOSION) {
+                    int petak = y * grid[y].length + x;
+                    petakLedakan.add(petak);
+                    gambarLedakan(g, x * TILE, y * TILE, petak, sekarang);
+                    continue;
+                }
                 gambarSprite(g, sprite, x * TILE, y * TILE, sekarang);
             }
         }
+        mulaiLedakan.keySet().retainAll(petakLedakan); // lupakan ledakan yang sudah selesai
         gambarMusuh(g, s, sekarang);
         if (playerX >= 0) {
             gambarPlayerHalus(g, s, playerX, playerY, sekarang, kedipMati);
         }
-        gambarOverlay(g, s);
+        gambarOverlay(g, s, sekarang);
         gambarHud(g, s, grid.length * TILE);
     }
 
@@ -268,7 +280,11 @@ public class GuiRenderer implements Renderer {
             return;
         }
         boolean bomb = sprite == Sprite.BOMB_NORMAL || sprite == Sprite.BOMB_PUMPED || sprite == Sprite.BOMB_REMOTE;
-        if (bomb) {
+        if (isPowerUp(sprite)) {
+            gambarBayangan(g, px, py);
+            int melayang = (int) (4 * Math.sin(sekarang / 250.0 + px)); // naik-turun pelan
+            g.drawImage(img, px, py - 4 + melayang, TILE, TILE, null);
+        } else if (bomb) {
             gambarBayangan(g, px, py);
             double skala = 1.0 + 0.08 * Math.sin(sekarang / 90.0);
             int ukuran = (int) (TILE * skala);
@@ -277,6 +293,20 @@ public class GuiRenderer implements Renderer {
         } else {
             g.drawImage(img, px, py, TILE, TILE, null);
         }
+    }
+    
+    /** Ledakan muncul membesar, berdenyut, lalu memudar sampai habis. */
+    private void gambarLedakan(Graphics2D g, int px, int py, int petak, long sekarang) {
+        long mulai = mulaiLedakan.computeIfAbsent(petak, k -> sekarang);
+        double t = Math.min(1.0, (sekarang - mulai) / (double) GameConfig.EXPLOSION_DURATION_MS);
+        double skala = t < 0.2 ? 0.6 + 2 * t : 1.0 + 0.06 * Math.sin(sekarang / 40.0);
+        float terang = (float) (1.0 - 0.6 * t);
+        int ukuran = (int) (TILE * skala);
+        int geser = (TILE - ukuran) / 2;
+        Composite asli = g.getComposite();
+        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, terang));
+        g.drawImage(gambar.get(Sprite.EXPLOSION), px + geser, py + geser, ukuran, ukuran, null);
+        g.setComposite(asli);
     }
 
 
@@ -306,6 +336,10 @@ public class GuiRenderer implements Renderer {
                 || sprite == Sprite.BOSS_VULNERABLE || sprite == Sprite.BOSS_PHASE2;
     }
 
+    private static boolean isPowerUp(Sprite sprite) {
+        return sprite.name().startsWith("POWERUP_");
+    }
+
     private void gambarBayangan(Graphics2D g, double px, double py) {
         g.setColor(new Color(0, 0, 0, 70));
         g.fillOval((int) px + 8, (int) py + TILE - 10, TILE - 16, 8);
@@ -319,19 +353,26 @@ public class GuiRenderer implements Renderer {
         }
     }
 
-    private void gambarOverlay(Graphics2D g, GameSnapshot s) {
+    private void gambarOverlay(Graphics2D g, GameSnapshot s, long sekarang) {
         Sprite[][] overlay = s.overlay();
         Composite asli = g.getComposite();
-        g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.6f));
         for (int y = 0; y < overlay.length; y++) {
             for (int x = 0; x < overlay[y].length; x++) {
                 Sprite efek = overlay[y][x];
                 if (efek == null) {
                     continue;
                 }
+                // tanda peringatan berkedip pelan; serangan yang sedang terjadi lebih pekat
+                boolean peringatan = efek == Sprite.WARNING;
+                float pekat = peringatan ? (float) (0.45 + 0.25 * Math.sin(sekarang / 120.0)) : 0.8f;
+                g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, pekat));
                 BufferedImage img = gambar.get(efek);
                 if (img != null) {
-                    g.drawImage(img, x * TILE, y * TILE, TILE, TILE, null);
+                    // serangan berkobar: ukurannya naik-turun cepat
+                    double skala = peringatan ? 1.0 : 1.0 + 0.08 * Math.sin(sekarang / 60.0 + x + y);
+                    int ukuran = (int) (TILE * skala);
+                    int geser = (TILE - ukuran) / 2;
+                    g.drawImage(img, x * TILE + geser, y * TILE + geser, ukuran, ukuran, null);
                 } else {
                     gambarCadangan(g, efek, x * TILE, y * TILE);
                 }
