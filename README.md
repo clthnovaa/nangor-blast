@@ -81,7 +81,7 @@ Status: ✅ selesai · 🚧 dikerjakan · ⬜ belum
 | F07 | Map Green Garden | ✅ |
 | F08 | Score | ✅ |
 | F09 | Game flow: menu, state, proses paralel, game over, pause | ✅ |
-| B01 | Bonus: GUI | 🚧 |
+| B01 | Bonus: GUI | ✅ |
 | B02 | Bonus: Bomb Kick | ✅ |
 | B03 | Bonus: Map Maker | 🚧 |
 | B05 | Bonus: Design Pattern | ✅ |
