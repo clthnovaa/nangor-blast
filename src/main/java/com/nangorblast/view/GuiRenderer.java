@@ -5,6 +5,7 @@ import java.awt.Color;
 import java.awt.Composite;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
@@ -50,11 +51,13 @@ public class GuiRenderer implements Renderer {
     private static final long GESER_MAKS_PLAYER_MS = 400;
     private static final long GESER_MAKS_MUSUH_MS = 700;
     private static final int JEDA_GERAK_MS = 50;
+    private static final long DURASI_FADE_MS = 300;
     private static final String TOMBOL_GERAK = "wasd";
     private final Geser geserPlayer = new Geser();
     private final Map<Integer, Geser> geserMusuh = new HashMap<>();
     private final Map<Integer, Long> mulaiLedakan = new HashMap<>();
     private volatile char tombolDitahan = 0;
+    private volatile long waktuGantiLayar;
 
     private static final String[] INFO_MAP_MAKER = {
         "=== MAP MAKER ===",
@@ -118,6 +121,7 @@ public class GuiRenderer implements Renderer {
                         }
                     }
                 }
+                gambarFade(g2);
             }
         };
         panel.setBackground(Color.BLACK);
@@ -166,7 +170,7 @@ public class GuiRenderer implements Renderer {
         pesanMenu = "";
         nomorTerpilih = -1;
         tombolLayar.clear();
-        layar = Layar.MENU;
+        gantiLayar(Layar.MENU);
         while (true) {
             char c = tombolLayar.take();
             try {
@@ -191,7 +195,7 @@ public class GuiRenderer implements Renderer {
     private void tampilkanTeks(String[] baris) throws InterruptedException {
         teksLayar = baris;
         tombolLayar.clear();
-        layar = Layar.CARA_MAIN;
+        gantiLayar(Layar.CARA_MAIN);
         tombolLayar.take();
     }
 
@@ -201,16 +205,23 @@ public class GuiRenderer implements Renderer {
         }
         snapshot = null;
         tombolDitahan = 0;
-        layar = Layar.MAIN;
+        gantiLayar(Layar.MAIN);
     }
 
     public void tampilkanGameOver(GameState hasil, int skor) throws InterruptedException {
         hasilAkhir = hasil;
         skorAkhir = skor;
-        layar = Layar.GAME_OVER;
+        gantiLayar(Layar.GAME_OVER);
         Thread.sleep(JEDA_GAME_OVER_MS);
         tombolLayar.clear();
         tombolLayar.take();
+    }
+    
+    private void gantiLayar(Layar baru) {
+        if (layar != baru) {
+            layar = baru;
+            waktuGantiLayar = System.currentTimeMillis();
+        }
     }
 
     /** Dipanggil timer tiap 50 ms: selama tombol gerak ditahan, perintah gerak terus dikirim. */
@@ -270,7 +281,10 @@ public class GuiRenderer implements Renderer {
             gambarPlayerHalus(g, s, playerX, playerY, sekarang, kedipMati);
         }
         gambarOverlay(g, s, sekarang);
-        gambarHud(g, s, grid.length * TILE);
+        gambarHud(g, s, grid.length * TILE, sekarang);
+        if (s.state() == GameState.PAUSED) {
+            gambarPause(g, grid[0].length * TILE, grid.length * TILE);
+        }
     }
 
     private void gambarSprite(Graphics2D g, Sprite sprite, int px, int py, long sekarang) {
@@ -391,38 +405,69 @@ public class GuiRenderer implements Renderer {
         return img != null ? img : gambar.get(Sprite.PLAYER);
     }
 
-    private void gambarHud(Graphics2D g, GameSnapshot s, int yAtas) {
-        g.setColor(new Color(30, 30, 30));
-        g.fillRect(0, yAtas, s.grid()[0].length * TILE, TINGGI_HUD);
-        g.setColor(Color.WHITE);
-        g.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
+    private void gambarHud(Graphics2D g, GameSnapshot s, int yAtas, long sekarang) {
+        int lebar = s.grid()[0].length * TILE;
+        g.setPaint(new GradientPaint(0, yAtas, new Color(70, 48, 28), 0, yAtas + TINGGI_HUD, new Color(36, 24, 14)));
+        g.fillRect(0, yAtas, lebar, TINGGI_HUD);
+        g.setColor(new Color(120, 180, 70)); // garis rumput di batas map dan HUD
+        g.fillRect(0, yAtas, lebar, 2);
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
         int yIkon = yAtas + (TINGGI_HUD - UKURAN_IKON) / 2;
+        int yTeks = yAtas + 26;
         for (int i = 0; i < s.lives(); i++) {
             g.drawImage(ikonHati, 10 + i * (UKURAN_IKON + 2), yIkon, UKURAN_IKON, UKURAN_IKON, null);
         }
         g.drawImage(ikonTimer, 150, yIkon, UKURAN_IKON, UKURAN_IKON, null);
-        g.drawString(String.valueOf(s.remainingSeconds()), 178, yAtas + 25);
-        String teks = "Skor: " + s.score()
-                + "   Bomb: " + s.activeBombs() + "/" + s.bombCapacity()
-                + "   Range: " + s.blastRange()
-                + "   Jenis: " + s.selectedBombType();
-        g.drawString(teks, 225, yAtas + 25);
+        boolean waktuHampirHabis = s.remainingSeconds() <= 30 && (sekarang / 300) % 2 == 0;
+        g.setColor(waktuHampirHabis ? new Color(255, 90, 80) : Color.WHITE);
+        g.drawString(String.valueOf(s.remainingSeconds()), 178, yTeks);
+        g.setColor(Color.WHITE);
+        g.drawString("Skor " + s.score(), 225, yTeks);
+        gambarIkonDanTeks(g, gambar.get(Sprite.BOMB_NORMAL), s.activeBombs() + "/" + s.bombCapacity(), 330, yIkon, yTeks);
+        gambarIkonDanTeks(g, gambar.get(Sprite.POWERUP_FIRE_UP), String.valueOf(s.blastRange()), 410, yIkon, yTeks);
+        Sprite jenisBomb = GameSnapshot.spriteDariBomb(s.selectedBombType());
+        gambarIkonDanTeks(g, gambar.get(jenisBomb), s.selectedBombType().name(), 470, yIkon, yTeks);
         if (!pesan.isEmpty()) {
+            g.setColor(Color.BLACK);
+            g.drawString(pesan, 11, yAtas - 9);
             g.setColor(Color.YELLOW);
             g.drawString(pesan, 10, yAtas - 10);
         }
-        if (s.state() == GameState.PAUSED) {
-            int lebar = s.grid()[0].length * TILE;
-            g.setColor(new Color(0, 0, 0, 150));
-            g.fillRect(0, 0, lebar, yAtas);
-            g.setColor(Color.WHITE);
-            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 36));
-            tulisTengah(g, "PAUSE", lebar, yAtas / 2 - 50);
-            g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 18));
-            PauseOption[] pilihan = PauseOption.values();
-            for (int i = 0; i < pilihan.length; i++) {
-                tulisTengah(g, (i + 1) + ". " + pilihan[i].getLabel(), lebar, yAtas / 2 + i * 30);
-            }
+    }
+
+    private void gambarIkonDanTeks(Graphics2D g, BufferedImage ikon, String teks, int x, int yIkon, int yTeks) {
+        g.drawImage(ikon, x, yIkon, UKURAN_IKON, UKURAN_IKON, null);
+        g.drawString(teks, x + UKURAN_IKON + 4, yTeks);
+    }
+
+    private void gambarPause(Graphics2D g, int lebar, int tinggiMap) {
+        g.setColor(new Color(0, 0, 0, 160));
+        g.fillRect(0, 0, lebar, tinggiMap);
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 40));
+        g.setColor(Color.BLACK);
+        tulisTengah(g, "PAUSE", lebar + 4, tinggiMap / 2 - 78);
+        g.setColor(Color.WHITE);
+        tulisTengah(g, "PAUSE", lebar, tinggiMap / 2 - 80);
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 17));
+        PauseOption[] pilihan = PauseOption.values();
+        for (int i = 0; i < pilihan.length; i++) {
+            int y = tinggiMap / 2 - 50 + i * 62;
+            g.drawImage(tombol, (lebar - 280) / 2, y, 280, 56, null);
+            g.setColor(new Color(60, 30, 10));
+            tulisTengah(g, (i + 1) + ". " + pilihan[i].getLabel(), lebar, y + 34);
+        }
+        g.setColor(Color.WHITE);
+        g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        tulisTengah(g, "Tekan 1-" + pilihan.length + " atau P untuk lanjut", lebar, tinggiMap / 2 + 150);
+    }
+
+    /** Layar baru muncul dari gelap ke terang selama {@link #DURASI_FADE_MS}. */
+    private void gambarFade(Graphics2D g) {
+        long umur = System.currentTimeMillis() - waktuGantiLayar;
+        if (umur < DURASI_FADE_MS) {
+            float gelap = 1f - umur / (float) DURASI_FADE_MS;
+            g.setColor(new Color(0f, 0f, 0f, gelap));
+            g.fillRect(0, 0, panel.getWidth(), panel.getHeight());
         }
     }
 

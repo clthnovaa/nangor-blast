@@ -126,7 +126,7 @@ public record GameSnapshot(
         };
     }
 
-    private static Sprite spriteDariBomb(BombType type) {
+    static Sprite spriteDariBomb(BombType type) {
         return switch (type) {
             case NORMAL -> Sprite.BOMB_NORMAL;
             case PUMPED -> Sprite.BOMB_PUMPED;
