@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -79,5 +80,40 @@ public class BlockTest {
         block.onHitByExplosion(BombType.PUMPED, ctx);
         assertFalse(block.isActive());
         assertTrue(ctx.getMap().isWalkable(pos));
+    }
+
+    @Test
+    void destructibleBlockDropsPowerUpWhenRollUnder30Percent() {
+        Position pos = new Position(1, 1);
+
+        Random alwaysDrop = new Random() {
+            @Override
+            public double nextDouble() {
+                return 0.15; // di bawah 0.30 -> drop
+            }
+
+            @Override
+            public int nextInt(int bound) {
+                return 0; // pilih PowerUpType pertama (BOMB_UP)
+            }
+        };
+
+        DestructibleBlock droppingBlock = new DestructibleBlock(pos, alwaysDrop);
+        GameContext ctx1 = contextWithBlock(TileType.DESTRUCTIBLE, droppingBlock);
+        droppingBlock.onHitByExplosion(BombType.NORMAL, ctx1);
+        assertEquals(1, ctx1.getPowerUps().size());
+        assertEquals(pos, ctx1.getPowerUps().getFirst().getPosition());
+
+        Random neverDrop = new Random() {
+            @Override
+            public double nextDouble() {
+                return 0.50; // di atas 0.30 -> tidak drop
+            }
+        };
+
+        DestructibleBlock noDropBlock = new DestructibleBlock(pos, neverDrop);
+        GameContext ctx2 = contextWithBlock(TileType.DESTRUCTIBLE, noDropBlock);
+        noDropBlock.onHitByExplosion(BombType.NORMAL, ctx2);
+        assertTrue(ctx2.getPowerUps().isEmpty());
     }
 }
