@@ -14,7 +14,9 @@ import java.io.IOException;
 import java.net.URL;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.logging.Logger;
@@ -44,9 +46,11 @@ public class GuiRenderer implements Renderer {
     private static final long JEDA_KEDIP_MS = 150;
     private static final int UKURAN_IKON = 24;
     private static final long GESER_MAKS_PLAYER_MS = 400;
+    private static final long GESER_MAKS_MUSUH_MS = 700;
     private static final int JEDA_GERAK_MS = 50;
     private static final String TOMBOL_GERAK = "wasd";
     private final Geser geserPlayer = new Geser();
+    private final Map<Integer, Geser> geserMusuh = new HashMap<>();
     private volatile char tombolDitahan = 0;
 
     private static final String[] INFO_MAP_MAKER = {
@@ -64,6 +68,7 @@ public class GuiRenderer implements Renderer {
         "",
         "Tekan tombol apa saja untuk kembali ke menu."
     };
+
     private enum Layar { MENU, CARA_MAIN, MAIN, GAME_OVER }
 
     private final BlockingQueue<Character> tombolLayar = new LinkedBlockingQueue<>();
@@ -122,7 +127,7 @@ public class GuiRenderer implements Renderer {
             frame.addKeyListener(new KeyAdapter() {
                 @Override
                 public void keyPressed(KeyEvent e) {
-                                        if (layar == Layar.MAIN) {
+                    if (layar == Layar.MAIN) {
                         char k = Character.toLowerCase(e.getKeyChar());
                         if (TOMBOL_GERAK.indexOf(k) >= 0) {
                             if (k == tombolDitahan) {
@@ -149,7 +154,7 @@ public class GuiRenderer implements Renderer {
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
             new Timer(16, e -> panel.repaint()).start();
-            new Timer(JEDA_GERAK_MS, e -> kirimGerakDitahan()).start();            
+            new Timer(JEDA_GERAK_MS, e -> kirimGerakDitahan()).start();
         });
     }
 
@@ -237,8 +242,8 @@ public class GuiRenderer implements Renderer {
         for (int y = 0; y < grid.length; y++) {
             for (int x = 0; x < grid[y].length; x++) {
                 Sprite sprite = grid[y][x];
-                if (sprite == Sprite.FLOOR) {
-                    continue;
+                if (sprite == Sprite.FLOOR || isMusuh(sprite)) {
+                    continue; // musuh digambar terpisah oleh gambarMusuh agar bisa meluncur
                 }
                 if (sprite == Sprite.PLAYER) {
                     playerX = x;
@@ -248,6 +253,7 @@ public class GuiRenderer implements Renderer {
                 gambarSprite(g, sprite, x * TILE, y * TILE, sekarang);
             }
         }
+        gambarMusuh(g, s, sekarang);
         if (playerX >= 0) {
             gambarPlayerHalus(g, s, playerX, playerY, sekarang, kedipMati);
         }
@@ -261,14 +267,9 @@ public class GuiRenderer implements Renderer {
             gambarCadangan(g, sprite, px, py);
             return;
         }
-        boolean adaBayangan = sprite == Sprite.ENEMY || sprite == Sprite.ENEMY_CHASE || sprite == Sprite.BOSS
-                || sprite == Sprite.BOSS_VULNERABLE || sprite == Sprite.BOSS_PHASE2
-                || sprite == Sprite.BOMB_NORMAL || sprite == Sprite.BOMB_PUMPED || sprite == Sprite.BOMB_REMOTE;
-        if (adaBayangan) {
-            gambarBayangan(g, px, py);
-        }
         boolean bomb = sprite == Sprite.BOMB_NORMAL || sprite == Sprite.BOMB_PUMPED || sprite == Sprite.BOMB_REMOTE;
         if (bomb) {
+            gambarBayangan(g, px, py);
             double skala = 1.0 + 0.08 * Math.sin(sekarang / 90.0);
             int ukuran = (int) (TILE * skala);
             int geser = (TILE - ukuran) / 2;
@@ -276,6 +277,33 @@ public class GuiRenderer implements Renderer {
         } else {
             g.drawImage(img, px, py, TILE, TILE, null);
         }
+    }
+
+
+    /** Musuh meluncur antarpetak (pakai {@link Geser}) dan sedikit mengembang-mengempis seperti bernapas. */
+    private void gambarMusuh(Graphics2D g, GameSnapshot s, long sekarang) {
+        Set<Integer> masihHidup = new HashSet<>();
+        for (GameSnapshot.Musuh m : s.musuh()) {
+            masihHidup.add(m.id());
+            Geser geser = geserMusuh.computeIfAbsent(m.id(), id -> new Geser());
+            double[] pos = geser.posisi(m.x(), m.y(), sekarang, GESER_MAKS_MUSUH_MS);
+            gambarBayangan(g, pos[0], pos[1]);
+            BufferedImage img = gambar.get(m.sprite());
+            if (img == null) {
+                gambarCadangan(g, m.sprite(), (int) pos[0], (int) pos[1]);
+                continue;
+            }
+            double napas = 0.05 * Math.sin(sekarang / 200.0 + m.id());
+            int lebar = (int) (TILE * (1 + napas));
+            int tinggi = (int) (TILE * (1 - napas));
+            g.drawImage(img, (int) pos[0] + (TILE - lebar) / 2, (int) pos[1] + TILE - tinggi, lebar, tinggi, null);
+        }
+        geserMusuh.keySet().retainAll(masihHidup); // musuh yang mati tidak perlu diingat lagi
+    }
+
+    private static boolean isMusuh(Sprite sprite) {
+        return sprite == Sprite.ENEMY || sprite == Sprite.ENEMY_CHASE || sprite == Sprite.BOSS
+                || sprite == Sprite.BOSS_VULNERABLE || sprite == Sprite.BOSS_PHASE2;
     }
 
     private void gambarBayangan(Graphics2D g, double px, double py) {
