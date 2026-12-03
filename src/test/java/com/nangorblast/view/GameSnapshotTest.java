@@ -1,5 +1,7 @@
 package com.nangorblast.view;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import org.junit.jupiter.api.Test;
@@ -7,9 +9,9 @@ import org.junit.jupiter.api.Test;
 import com.nangorblast.core.GameContext;
 import com.nangorblast.entity.bomb.BombFactory;
 import com.nangorblast.entity.bomb.BombType;
+import com.nangorblast.entity.enemy.ChaseEnemy;
 import com.nangorblast.entity.enemy.Draco;
 import com.nangorblast.entity.enemy.Enemy;
-import com.nangorblast.entity.enemy.ChaseEnemy;
 import com.nangorblast.entity.enemy.PatrolRoute;
 import com.nangorblast.entity.player.Player;
 import com.nangorblast.entity.powerup.PowerUp;
@@ -18,7 +20,6 @@ import com.nangorblast.map.GameMap;
 import com.nangorblast.map.Tile;
 import com.nangorblast.util.Grid;
 import com.nangorblast.util.Position;
-import java.util.List;
 
 class GameSnapshotTest {
      @Test
@@ -38,7 +39,7 @@ class GameSnapshotTest {
         GameSnapshot s = GameSnapshot.from(ctx);
 
         assertEquals(Sprite.PLAYER, s.grid()[0][0]);
-        assertEquals(Sprite.BOSS_VULNERABLE, s.grid()[1][1]);
+        assertEquals(Sprite.BOSS, s.grid()[1][1]); // Draco baru muncul belum rentan
         assertEquals(Sprite.ENEMY, s.grid()[0][1]);
         assertEquals(Sprite.EXIT, s.grid()[2][2]);
         assertEquals(Sprite.FLOOR, s.grid()[2][0]);
