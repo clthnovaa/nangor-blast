@@ -33,6 +33,7 @@ import com.nangorblast.entity.powerup.PowerUpType;
 import com.nangorblast.exception.InvalidMapException;
 import com.nangorblast.map.EntityFactory;
 import com.nangorblast.map.MapLoader;
+import com.nangorblast.map.MapValidator;
 import com.nangorblast.map.PatrolRouteBuilder;
 import com.nangorblast.map.TileType;
 import com.nangorblast.view.GameOverView;
@@ -166,7 +167,7 @@ public final class Main {
             boolean enableTerminalInputTask) throws InvalidMapException, InterruptedException, ExecutionException {
 
         EntityFactory factory = buildEntityFactory(PatrolRouteBuilder.dariFile(mapPath));
-        MapLoader loader = new MapLoader(factory);
+        MapLoader loader = new MapLoader(factory, new MapValidator()::validate);
         GameEngine engine = new GameEngine(loader, mapPath);
 
         if (enableTerminalInputTask) {
