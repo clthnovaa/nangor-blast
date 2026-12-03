@@ -1,5 +1,14 @@
 package com.nangorblast.entity.enemy;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Random;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
+
 import com.nangorblast.core.GameConfig;
 import com.nangorblast.core.GameContext;
 import com.nangorblast.core.GameEventType;
@@ -10,14 +19,6 @@ import com.nangorblast.entity.player.Player;
 import com.nangorblast.map.GameMap;
 import com.nangorblast.util.Direction;
 import com.nangorblast.util.Position;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Objects;
-import java.util.Random;
-import java.util.Set;
-import java.util.concurrent.atomic.AtomicLong;
 
 /** Induk semua Boss. Mengatur siklus COOLDOWN -> WARNING -> ACTIVE dan transisi fase HP. */
 public abstract class BossEnemy extends Enemy {
@@ -53,8 +54,8 @@ public abstract class BossEnemy extends Enemy {
         this.state = BossState.COOLDOWN;
         this.attackCooldown = GameConfig.BOSS_COOLDOWN_MS;
         this.stateTimerMs = GameConfig.BOSS_COOLDOWN_MS;
-        this.vulnerable = true;
-        this.vulnerableTimerMs = GameConfig.BOSS_VULNERABLE_MS;
+        this.vulnerable = false; // rentan hanya setelah Fire Breath / Swoop
+        this.vulnerableTimerMs = 0;
         this.availablePatterns = new ArrayList<>();
         this.warnedTiles = new HashSet<>();
         this.hitActivationIds = new HashSet<>();

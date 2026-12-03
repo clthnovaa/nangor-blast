@@ -1,8 +1,12 @@
 package com.nangorblast.entity.enemy;
 
+import java.util.Set;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import com.nangorblast.core.GameConfig;
 import com.nangorblast.core.GameContext;
@@ -14,9 +18,6 @@ import com.nangorblast.map.GameMap;
 import com.nangorblast.map.Tile;
 import com.nangorblast.util.Grid;
 import com.nangorblast.util.Position;
-import java.util.Set;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 
 class BossEnemyTest {
     private GameContext ctx;
@@ -45,7 +46,7 @@ class BossEnemyTest {
         assertEquals(GameConfig.DRACO_HEALTH, draco.getHealth());
         assertEquals(1, draco.getCurrentPhase());
         assertEquals(BossState.COOLDOWN, draco.getState());
-        assertTrue(draco.isVulnerable());
+        assertFalse(draco.isVulnerable()); // baru muncul belum rentan, rentan hanya setelah Fire Breath / Swoop
     }
 
     @Test
@@ -63,6 +64,11 @@ class BossEnemyTest {
 
     @Test
     void testDamageOnlyWhenVulnerableAndDeduplicated() {
+        // Baru muncul: belum rentan, damage diabaikan
+        draco.takeDamage(2, new DamageSource(DamageType.EXPLOSION, 0L, null));
+        assertEquals(GameConfig.DRACO_HEALTH, draco.getHealth());
+
+        draco.vulnerable = true; // anggap Draco baru selesai Fire Breath / Swoop
         DamageSource bomb1 = new DamageSource(DamageType.EXPLOSION, 1L, null);
         draco.takeDamage(2, bomb1);
         assertEquals(GameConfig.DRACO_HEALTH - 2, draco.getHealth());
@@ -80,6 +86,7 @@ class BossEnemyTest {
 
     @Test
     void testEnterPhaseTwoAtThreshold() {
+        draco.vulnerable = true; // anggap Draco baru selesai Fire Breath / Swoop
         draco.takeDamage(4, new DamageSource(DamageType.EXPLOSION, 10L, null));
         assertEquals(GameConfig.DRACO_PHASE2_HEALTH_THRESHOLD, draco.getHealth());
         assertEquals(2, draco.getCurrentPhase());
