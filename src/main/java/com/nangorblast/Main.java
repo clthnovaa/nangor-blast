@@ -107,7 +107,10 @@ public final class Main {
                     }
                 }
                 case HOW_TO_PLAY -> gui.tampilkanCaraMain();
-                case MAP_MAKER, PLAY_CUSTOM_MAP -> gui.tampilkanInfoMapMaker();
+                case MAP_MAKER, PLAY_CUSTOM_MAP -> {
+                    // MapMakerView saat ini berbasis Lanterna Screen
+                    gui.tampilkanCaraMain();
+                }
                 case EXIT -> running = false;
             }
         }
@@ -126,19 +129,24 @@ public final class Main {
             MenuView menuView = new MenuView(screen);
             GameOverView gameOverView = new GameOverView(screen);
             Renderer renderer = new TerminalRenderer(screen);
-            MapMakerController mapMaker = new MapMakerController(screen, new MapStorage(), new MapValidator());
+            MapMakerController mapMaker = new MapMakerController(
+                    screen, new MapStorage(), new MapValidator());
 
             boolean running = true;
             while (running) {
                 MenuOption choice = menuView.show();
                 switch (choice) {
-                    case START_GAME -> running = mainDiTerminal(GameConfig.MAP_PATH, screen, renderer, gameOverView);
+                    case START_GAME -> {
+                        running = launchTerminalSession(
+                                GameConfig.MAP_PATH, screen, renderer, gameOverView);
+                    }
                     case HOW_TO_PLAY -> menuView.showHowToPlay();
                     case MAP_MAKER -> mapMaker.run();
                     case PLAY_CUSTOM_MAP -> {
-                        Optional<Path> mapBuatan = mapMaker.chooseMapToPlay();
-                        if (mapBuatan.isPresent()) {
-                            running = mainDiTerminal(mapBuatan.get().toString(), screen, renderer, gameOverView);
+                        Optional<Path> customMap = mapMaker.chooseMapToPlay();
+                        if (customMap.isPresent()) {
+                            running = launchTerminalSession(
+                                    customMap.get().toString(), screen, renderer, gameOverView);
                         }
                     }
                     case EXIT -> running = false;
@@ -148,22 +156,26 @@ public final class Main {
         }
     }
 
-    /** Satu sesi main di terminal, lalu layar Game Over. @return false kalau program harus berhenti. */
-    private static boolean mainDiTerminal(String mapPath, Screen screen, Renderer renderer,
+    private static boolean launchTerminalSession(
+            String mapPath,
+            Screen screen,
+            Renderer renderer,
             GameOverView gameOverView) throws IOException {
         InputHandler inputHandler = new InputHandler(screen);
         try {
-            GameEngine.GameResult result = playSingleSession(mapPath, renderer, inputHandler, true);
+            GameEngine.GameResult result = playSingleSession(
+                    mapPath, renderer, inputHandler, true);
             if (result != null) {
                 gameOverView.show(result.state(), result.score());
             }
+            return true;
         } catch (InvalidMapException e) {
-            log.log(Level.SEVERE, "Gagal memuat map " + mapPath, e);
+            log.log(Level.SEVERE, "Gagal memuat map: " + mapPath, e);
+            return true;
         } catch (InterruptedException | ExecutionException e) {
             Thread.currentThread().interrupt();
             return false;
         }
-        return true;
     }
 
     /** Merakit pabrik entitas, memuat map, dan menjalankan satu sesi GameEngine hingga WIN/LOSE. */
