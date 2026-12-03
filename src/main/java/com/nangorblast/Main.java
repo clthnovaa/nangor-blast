@@ -3,6 +3,7 @@ package com.nangorblast;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.FileHandler;
@@ -29,13 +30,14 @@ import com.nangorblast.entity.enemy.PatrolEnemy;
 import com.nangorblast.entity.explosion.Explosion;
 import com.nangorblast.entity.player.Player;
 import com.nangorblast.entity.powerup.PowerUp;
-import com.nangorblast.entity.powerup.PowerUpType;
 import com.nangorblast.exception.InvalidMapException;
 import com.nangorblast.map.EntityFactory;
 import com.nangorblast.map.MapLoader;
 import com.nangorblast.map.MapValidator;
 import com.nangorblast.map.PatrolRouteBuilder;
 import com.nangorblast.map.TileType;
+import com.nangorblast.mapmaker.MapMakerController;
+import com.nangorblast.mapmaker.MapStorage;
 import com.nangorblast.view.GameOverView;
 import com.nangorblast.view.GameSnapshot;
 import com.nangorblast.view.GuiRenderer;
@@ -105,10 +107,7 @@ public final class Main {
                     }
                 }
                 case HOW_TO_PLAY -> gui.tampilkanCaraMain();
-                case MAP_MAKER, PLAY_CUSTOM_MAP -> {
-                    // Fitur Map Maker / Custom Map dikelola oleh modul A5
-                    gui.tampilkanCaraMain();
-                }
+                case MAP_MAKER, PLAY_CUSTOM_MAP -> gui.tampilkanInfoMapMaker();
                 case EXIT -> running = false;
             }
         }
@@ -127,36 +126,44 @@ public final class Main {
             MenuView menuView = new MenuView(screen);
             GameOverView gameOverView = new GameOverView(screen);
             Renderer renderer = new TerminalRenderer(screen);
+            MapMakerController mapMaker = new MapMakerController(screen, new MapStorage(), new MapValidator());
 
             boolean running = true;
             while (running) {
                 MenuOption choice = menuView.show();
                 switch (choice) {
-                    case START_GAME -> {
-                        InputHandler inputHandler = new InputHandler(screen);
-                        try {
-                            GameEngine.GameResult result = playSingleSession(
-                                    GameConfig.MAP_PATH, renderer, inputHandler, true);
-                            if (result != null) {
-                                gameOverView.show(result.state(), result.score());
-                            }
-                        } catch (InvalidMapException e) {
-                            log.log(Level.SEVERE, "Gagal memuat map default", e);
-                        } catch (InterruptedException | ExecutionException e) {
-                            Thread.currentThread().interrupt();
-                            running = false;
-                        }
-                    }
+                    case START_GAME -> running = mainDiTerminal(GameConfig.MAP_PATH, screen, renderer, gameOverView);
                     case HOW_TO_PLAY -> menuView.showHowToPlay();
-                    case MAP_MAKER, PLAY_CUSTOM_MAP -> {
-                        // Fitur Map Maker / Custom Map dikelola oleh modul A5
-                        menuView.showHowToPlay();
+                    case MAP_MAKER -> mapMaker.run();
+                    case PLAY_CUSTOM_MAP -> {
+                        Optional<Path> mapBuatan = mapMaker.chooseMapToPlay();
+                        if (mapBuatan.isPresent()) {
+                            running = mainDiTerminal(mapBuatan.get().toString(), screen, renderer, gameOverView);
+                        }
                     }
                     case EXIT -> running = false;
                 }
             }
             screen.stopScreen();
         }
+    }
+
+    /** Satu sesi main di terminal, lalu layar Game Over. @return false kalau program harus berhenti. */
+    private static boolean mainDiTerminal(String mapPath, Screen screen, Renderer renderer,
+            GameOverView gameOverView) throws IOException {
+        InputHandler inputHandler = new InputHandler(screen);
+        try {
+            GameEngine.GameResult result = playSingleSession(mapPath, renderer, inputHandler, true);
+            if (result != null) {
+                gameOverView.show(result.state(), result.score());
+            }
+        } catch (InvalidMapException e) {
+            log.log(Level.SEVERE, "Gagal memuat map " + mapPath, e);
+        } catch (InterruptedException | ExecutionException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        }
+        return true;
     }
 
     /** Merakit pabrik entitas, memuat map, dan menjalankan satu sesi GameEngine hingga WIN/LOSE. */
@@ -250,7 +257,7 @@ public final class Main {
                 .addNormalEnemyCreator(posisi -> new PatrolEnemy(posisi, jalur.buat(posisi)))
                 .addNormalEnemyCreator(posisi -> new ChaseEnemy(posisi, jalur.buat(posisi)))
                 .bossCreator(Draco::new)
-                .remotePowerUpCreator(posisi -> new PowerUp(PowerUpType.REMOTE_DETONATOR, posisi));
+                .powerUpCreator(PowerUp::new);
     }
 
     /**

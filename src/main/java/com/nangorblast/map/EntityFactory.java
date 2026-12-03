@@ -5,12 +5,14 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.BiFunction;
 import java.util.function.Function;
 
 import com.nangorblast.entity.block.Block;
 import com.nangorblast.entity.enemy.Enemy;
 import com.nangorblast.entity.player.Player;
 import com.nangorblast.entity.powerup.PowerUp;
+import com.nangorblast.entity.powerup.PowerUpType;
 import com.nangorblast.util.Position;
 
 /**
@@ -35,7 +37,7 @@ import com.nangorblast.util.Position;
 public class EntityFactory {
     private Function<Position, Player> playerCreator;
     private Function<Position, Enemy> bossCreator;
-    private Function<Position, PowerUp> remotePowerUpCreator;
+    private BiFunction<PowerUpType, Position, PowerUp> powerUpCreator;
     private final Map<TileType, Function<Position, Block>> blockCreators = new EnumMap<>(TileType.class);
     private final List<Function<Position, Enemy>> normalEnemyCreators = new ArrayList<>();
 
@@ -70,9 +72,9 @@ public class EntityFactory {
         return this;
     }
 
-    /** Daftarkan pembuat PowerUp Remote Detonator (simbol 'r' di map, dari modul A5). */
-    public EntityFactory remotePowerUpCreator(Function<Position, PowerUp> creator) {
-        this.remotePowerUpCreator = Objects.requireNonNull(creator, "creator");
+    /** Daftarkan pembuat PowerUp (simbol + f s r h di map, dari modul A5). */
+    public EntityFactory powerUpCreator(BiFunction<PowerUpType, Position, PowerUp> creator) {
+        this.powerUpCreator = Objects.requireNonNull(creator, "creator");
         return this;
     }
 
@@ -104,12 +106,12 @@ public class EntityFactory {
         return nonNull(require(bossCreator, "Boss").apply(position), "Boss");
     }
 
-    /** Buat PowerUp Remote Detonator di {@code position}, atau null jika creator belum didaftarkan. */
-    public PowerUp createRemotePowerUp(Position position) {
-        if (remotePowerUpCreator == null) {
+    /** Buat PowerUp jenis {@code type} di {@code position}, atau null jika creator belum didaftarkan. */
+    public PowerUp createPowerUp(PowerUpType type, Position position) {
+        if (powerUpCreator == null) {
             return null;
         }
-        return remotePowerUpCreator.apply(position);
+        return powerUpCreator.apply(type, position);
     }
 
     private static <T> T require(T creator, String name) {

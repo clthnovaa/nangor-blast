@@ -6,7 +6,9 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.logging.Logger;
 
@@ -14,6 +16,7 @@ import com.nangorblast.core.GameContext;
 import com.nangorblast.entity.enemy.Enemy;
 import com.nangorblast.entity.player.Player;
 import com.nangorblast.entity.powerup.PowerUp;
+import com.nangorblast.entity.powerup.PowerUpType;
 import com.nangorblast.exception.InvalidMapException;
 import com.nangorblast.util.Grid;
 import com.nangorblast.util.Position;
@@ -24,7 +27,7 @@ import com.nangorblast.util.Position;
  *
  * <p>Legenda: {@code #} indestructible, {@code D} destructible, {@code R} reinforced,
  * {@code .} lantai, {@code P} player, {@code E} normal enemy, {@code B} boss, {@code X} exit,
- * {@code r} remote detonator power-up.
+ * {@code + f s r h} power-up (Bomb Up, Fire Up, Speed Up, Remote Detonator, Heart).
  * Koordinat 0-indexed: x = kolom, y = baris.
  *
  * <p>Validasi aturan permainan (ukuran 14x10, jumlah P/E/B/X, spawn, jalur BFS; F00.3) milik
@@ -98,7 +101,7 @@ public class MapLoader {
         Position exitPos = null;
         List<Position> enemyPositions = new ArrayList<>();
         List<Position> bossPositions = new ArrayList<>();
-        List<Position> remotePowerUpPositions = new ArrayList<>();
+        Map<Position, PowerUpType> powerUpPositions = new LinkedHashMap<>();
 
         for (int y = 0; y < height; y++) {
             String row = rows.get(y);
@@ -125,8 +128,8 @@ public class MapLoader {
                         bossPositions.add(p);
                         grid.set(p, Tile.floor());
                     }
-                    case 'r' -> {
-                        remotePowerUpPositions.add(p);
+                    case '+', 'f', 's', 'r', 'h' -> {
+                        powerUpPositions.put(p, PowerUpType.fromSymbol(c).orElseThrow());
                         grid.set(p, Tile.floor());
                     }
                     default -> {
@@ -163,12 +166,12 @@ public class MapLoader {
         for (Position pos : bossPositions) {
             ctx.getEnemies().add(factory.createBoss(pos));
         }
-        for (Position pos : remotePowerUpPositions) {
-            PowerUp remote = factory.createRemotePowerUp(pos);
-            if (remote != null) {
-                ctx.getPowerUps().add(remote);
+        for (Map.Entry<Position, PowerUpType> entry : powerUpPositions.entrySet()) {
+            PowerUp powerUp = factory.createPowerUp(entry.getValue(), entry.getKey());
+            if (powerUp != null) {
+                ctx.getPowerUps().add(powerUp);
             } else {
-                log.warning("Creator Remote PowerUp ('r') belum didaftarkan (menunggu modul A5).");
+                log.warning("Creator PowerUp belum didaftarkan (menunggu modul A5).");
             }
         }
         return ctx;

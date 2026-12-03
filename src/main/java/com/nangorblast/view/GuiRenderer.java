@@ -1,8 +1,5 @@
 package com.nangorblast.view;
 
-import com.nangorblast.controller.InputHandler;
-import com.nangorblast.core.GameState;
-import com.nangorblast.exception.InvalidMenuInputException;
 import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Composite;
@@ -17,15 +14,20 @@ import java.io.IOException;
 import java.net.URL;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
-import java.util.Map;
 import java.util.logging.Logger;
+
 import javax.imageio.ImageIO;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
+
+import com.nangorblast.controller.InputHandler;
+import com.nangorblast.core.GameState;
+import com.nangorblast.exception.InvalidMenuInputException;
 
 public class GuiRenderer implements Renderer {
     private static final Logger log = Logger.getLogger(GuiRenderer.class.getName());
@@ -47,6 +49,22 @@ public class GuiRenderer implements Renderer {
     private double asalPy;
     private long mulaiGeser;
 
+    private static final String[] INFO_MAP_MAKER = {
+        "=== MAP MAKER ===",
+        "",
+        "Map Maker dan Main Map Buatan ada di mode terminal.",
+        "",
+        "Cara membuka mode terminal:",
+        "  make run",
+        "  atau: build\\install\\nangor-blast\\bin\\nangor-blast.bat",
+        "",
+        "Di sana pilih menu 3 untuk membuat map,",
+        "lalu menu 4 untuk memainkannya.",
+        "Map tersimpan di folder custom_maps/.",
+        "",
+        "Tekan tombol apa saja untuk kembali ke menu."
+    };
+    
     private enum Layar { MENU, CARA_MAIN, MAIN, GAME_OVER }
 
     private final BlockingQueue<Character> tombolLayar = new LinkedBlockingQueue<>();
@@ -60,6 +78,7 @@ public class GuiRenderer implements Renderer {
     private final BufferedImage gambarKalah = muatGambar("gameover_lose");
     private volatile Layar layar = Layar.MENU;
     private volatile String pesanMenu = "";
+    private volatile String[] teksLayar = MenuView.CARA_MAIN;
     private volatile int nomorTerpilih = -1;
     private volatile GameState hasilAkhir;
     private volatile int skorAkhir;
@@ -139,6 +158,15 @@ public class GuiRenderer implements Renderer {
     }
 
     public void tampilkanCaraMain() throws InterruptedException {
+        tampilkanTeks(MenuView.CARA_MAIN);
+    }
+
+    public void tampilkanInfoMapMaker() throws InterruptedException {
+        tampilkanTeks(INFO_MAP_MAKER);
+    }
+
+    private void tampilkanTeks(String[] baris) throws InterruptedException {
+        teksLayar = baris;
         tombolLayar.clear();
         layar = Layar.CARA_MAIN;
         tombolLayar.take();
@@ -355,8 +383,9 @@ public class GuiRenderer implements Renderer {
         g.fillRect(20, 20, lebar - 40, tinggi - 40);
         g.setColor(Color.WHITE);
         g.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 14));
-        for (int i = 0; i < MenuView.CARA_MAIN.length; i++) {
-            g.drawString(MenuView.CARA_MAIN[i], 40, 50 + i * 21);
+        String[] baris = teksLayar;
+        for (int i = 0; i < baris.length; i++) {
+            g.drawString(baris[i], 40, 50 + i * 21);
         }
     }
 

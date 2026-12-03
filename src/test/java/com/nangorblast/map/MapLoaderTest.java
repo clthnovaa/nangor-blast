@@ -1,22 +1,25 @@
 package com.nangorblast.map;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import com.nangorblast.core.GameConfig;
-import com.nangorblast.core.GameContext;
-import com.nangorblast.core.GameState;
-import com.nangorblast.entity.enemy.Enemy;
-import com.nangorblast.exception.InvalidMapException;
-import com.nangorblast.util.Position;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
+
+import com.nangorblast.core.GameConfig;
+import com.nangorblast.core.GameContext;
+import com.nangorblast.core.GameState;
+import com.nangorblast.entity.enemy.Enemy;
+import com.nangorblast.entity.powerup.PowerUp;
+import com.nangorblast.entity.powerup.PowerUpType;
+import com.nangorblast.exception.InvalidMapException;
+import com.nangorblast.util.Position;
 
 class MapLoaderTest {
 
@@ -95,6 +98,22 @@ class MapLoaderTest {
             assertThrows(InvalidMapException.class, () -> loader().load(p.toString()));
         }
     }
+
+    @Test
+    void loadsAllPowerUpSymbols() throws Exception {
+        Path file = writeMap("######", "#P+fs#", "#rh.X#", "######");
+        MapLoader loader = new MapLoader(TestWorld.factory().powerUpCreator(PowerUp::new));
+        List<PowerUp> powerUps = loader.load(file.toString()).getPowerUps();
+
+        assertEquals(5, powerUps.size());
+        assertEquals(PowerUpType.BOMB_UP, powerUps.get(0).getType());
+        assertEquals(PowerUpType.FIRE_UP, powerUps.get(1).getType());
+        assertEquals(PowerUpType.SPEED_UP, powerUps.get(2).getType());
+        assertEquals(PowerUpType.REMOTE_DETONATOR, powerUps.get(3).getType());
+        assertEquals(PowerUpType.HEART, powerUps.get(4).getType());
+        assertEquals(new Position(2, 1), powerUps.get(0).getPosition());
+    }
+
 
     @Test
     void ignoresTrailingBlankLines() throws Exception {

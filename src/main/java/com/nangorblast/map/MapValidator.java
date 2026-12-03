@@ -72,6 +72,17 @@ public class MapValidator {
         checkSolvable(layout); // harus setelah checkSpawnCounts: mengandalkan P, B, X tepat satu
     }
 
+    /** @return true jika {@code symbol} boleh dipakai di layout map */
+    public static boolean isValidSymbol(char symbol) {
+        return VALID_SYMBOLS.contains(symbol);
+    }
+
+    /** Cek bentuk saja (ukuran dan simbol), tanpa aturan jumlah spawn dan jalur. Dipakai Map Maker. */
+    public void checkFormat(char[][] layout) throws InvalidMapException {
+        checkDimensions(layout);
+        checkSymbols(layout);
+    }
+
     private void checkDimensions(char[][] layout) throws InvalidMapException {
         if (layout == null || layout.length == 0) {
             throw new InvalidMapException("Layout map tidak boleh kosong.");

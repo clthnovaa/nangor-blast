@@ -6,6 +6,9 @@ build/
 # Log program
 logs/
 
+# Map buatan pemain (Map Maker)
+custom_maps/
+
 # Pengaturan editor
 .idea/
 *.iml
