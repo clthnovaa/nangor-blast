@@ -1,5 +1,8 @@
 package com.nangorblast.view;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.nangorblast.core.GameContext;
 import com.nangorblast.core.GameState;
 import com.nangorblast.entity.bomb.Bomb;
@@ -22,23 +25,32 @@ import com.nangorblast.util.Direction;
 import com.nangorblast.util.Position;
 
 public record GameSnapshot(
-        Sprite[][] grid,
-        Sprite[][] overlay,
-        int lives,
-        int score,
-        int remainingSeconds,
-        int bombCapacity,
-        int activeBombs,
-        int blastRange,
-        boolean invulnerable,
-        BombType selectedBombType,
-        GameState state,
-        Direction playerDirection) {
+    Sprite[][] grid,
+    Sprite[][] overlay,
+    int lives,
+    int score,
+    int remainingSeconds,
+    int bombCapacity,
+    int activeBombs,
+    int blastRange,
+    boolean invulnerable,
+    BombType selectedBombType,
+    GameState state,
+    Direction playerDirection,
+    List<Musuh> musuh) {
+
+    /**
+     * Satu musuh di layar. {@code id} tetap sama selama musuh itu hidup, dipakai GUI untuk animasi geser.
+     * {@code nyawa}/{@code nyawaMaks} dipakai untuk bar nyawa Draco.
+     */
+    public record Musuh(int id, int x, int y, Sprite sprite, int nyawa, int nyawaMaks) {
+    }
 
     public static GameSnapshot from(GameContext ctx) {
         GameMap map = ctx.getMap();
         Sprite[][] grid = new Sprite[map.getHeight()][map.getWidth()];
         Sprite[][] overlay = new Sprite[map.getHeight()][map.getWidth()];
+        List<Musuh> musuh = new ArrayList<>();
         for (int y = 0; y < map.getHeight(); y++) {
             for (int x = 0; x < map.getWidth(); x++) {
                 TileType type = map.getTile(new Position(x, y)).get().getType();
@@ -66,8 +78,9 @@ public record GameSnapshot(
             if (!enemy.isAlive()) {
                 continue;
             }
+            Sprite sprite;
             if (enemy instanceof BossEnemy boss) {
-                taruh(grid, boss.getPosition(), spriteDariBoss(boss));
+                sprite = spriteDariBoss(boss);
                 Sprite efek = spriteSerangan(boss);
                 if (efek != null) {
                     for (Position p : boss.getWarnedTiles()) {
@@ -75,10 +88,14 @@ public record GameSnapshot(
                     }
                 }
             } else if (enemy instanceof ChaseEnemy) {
-                taruh(grid, enemy.getPosition(), Sprite.ENEMY_CHASE);
+                sprite = Sprite.ENEMY_CHASE;
             } else {
-                taruh(grid, enemy.getPosition(), Sprite.ENEMY);
+                sprite = Sprite.ENEMY;
             }
+            Position posisi = enemy.getPosition();
+            taruh(grid, posisi, sprite);
+            musuh.add(new Musuh(System.identityHashCode(enemy), posisi.x(), posisi.y(), sprite,
+                    enemy.getHealth(), enemy.getMaxHealth()));
         }
         Player player = ctx.getPlayer();
         taruh(grid, player.getPosition(), Sprite.PLAYER);
@@ -95,7 +112,8 @@ public record GameSnapshot(
                 player.isInvulnerable(),
                 player.getSelectedBombType(),
                 ctx.getState(),
-                player.getDirection());
+                player.getDirection(),
+            musuh);
     }
 
     private static Sprite spriteDariTile(TileType type) {
@@ -108,7 +126,7 @@ public record GameSnapshot(
         };
     }
 
-    private static Sprite spriteDariBomb(BombType type) {
+    static Sprite spriteDariBomb(BombType type) {
         return switch (type) {
             case NORMAL -> Sprite.BOMB_NORMAL;
             case PUMPED -> Sprite.BOMB_PUMPED;

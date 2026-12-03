@@ -1,7 +1,7 @@
 package com.nangorblast.view;
 
 public enum MenuOption {
-    START_GAME("Start Game"), HOW_TO_PLAY("How to Play"), MAP_MAKER("Map Maker"), PLAY_CUSTOM_MAP("Main Map Buatan"), EXIT("Exit");
+    START_GAME("Start Game"), HOW_TO_PLAY("How to Play"), MAP_MAKER("Map Maker"), PLAY_CUSTOM_MAP("Play Custom Map"), EXIT("Exit");
 
     private final String label;
 

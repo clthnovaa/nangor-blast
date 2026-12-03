@@ -19,14 +19,14 @@ public class GameOverView {
         TextGraphics tg = screen.newTextGraphics();
         if (result == GameState.WIN) {
             tg.setForegroundColor(TextColor.ANSI.GREEN);
-            tg.putString(2, 1, "=== KAMI MENANG! ===");
+            tg.putString(2, 1, "=== YOU WIN! ===");
         } else {
             tg.setForegroundColor(TextColor.ANSI.RED);
             tg.putString(2, 1, "=== GAME OVER ===");
         }
         tg.setForegroundColor(TextColor.ANSI.DEFAULT);
-        tg.putString(2, 3, "Skor akhir: " + score);
-        tg.putString(2, 5, "Tekan tombol apa saja untuk kembali ke menu.");
+        tg.putString(2, 3, "Final score: " + score);
+        tg.putString(2, 5, "Press any key to return to the menu.");
         screen.refresh();
         while (screen.pollInput() != null) {
             // buang tombol sisa yang ditekan waktu masih main
