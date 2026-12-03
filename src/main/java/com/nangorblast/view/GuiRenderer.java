@@ -39,6 +39,8 @@ public class GuiRenderer implements Renderer {
     private volatile String pesan = "";
     private static final long DURASI_GESER_MS = 120;
     private static final long JEDA_GAME_OVER_MS = 500;
+    private static final long JEDA_KEDIP_MS = 150;
+    private static final int UKURAN_IKON = 24;
     private int tujuanX = -1;
     private int tujuanY = -1;
     private double asalPx;
@@ -51,10 +53,14 @@ public class GuiRenderer implements Renderer {
     private final BufferedImage latarMenu = muatGambar("menu_background");
     private final BufferedImage logo = muatGambar("logo");
     private final BufferedImage tombol = muatGambar("button");
+    private final BufferedImage tombolTerpilih = muatGambar("button_selected");
+    private final BufferedImage ikonHati = muatGambar("hud_heart");
+    private final BufferedImage ikonTimer = muatGambar("hud_timer");
     private final BufferedImage gambarMenang = muatGambar("gameover_win");
     private final BufferedImage gambarKalah = muatGambar("gameover_lose");
     private volatile Layar layar = Layar.MENU;
     private volatile String pesanMenu = "";
+    private volatile int nomorTerpilih = -1;
     private volatile GameState hasilAkhir;
     private volatile int skorAkhir;
 
@@ -116,12 +122,16 @@ public class GuiRenderer implements Renderer {
 
     public MenuOption pilihMenu() throws InterruptedException {
         pesanMenu = "";
+        nomorTerpilih = -1;
         tombolLayar.clear();
         layar = Layar.MENU;
         while (true) {
             char c = tombolLayar.take();
             try {
-                return MenuView.pilih(c);
+                MenuOption pilihan = MenuView.pilih(c);
+                nomorTerpilih = pilihan.ordinal();
+                Thread.sleep(JEDA_KEDIP_MS);
+                return pilihan;
             } catch (InvalidMenuInputException e) {
                 pesanMenu = e.getMessage();
             }
@@ -162,7 +172,7 @@ public class GuiRenderer implements Renderer {
         pesan = msg;
     }
 
-        void gambarFrame(Graphics2D g, GameSnapshot s) {
+    private void gambarFrame(Graphics2D g, GameSnapshot s) {
         Sprite[][] grid = s.grid();
         long sekarang = System.currentTimeMillis();
         boolean kedipMati = s.invulnerable() && (sekarang / 150) % 2 == 0;
@@ -282,13 +292,17 @@ public class GuiRenderer implements Renderer {
         g.fillRect(0, yAtas, s.grid()[0].length * TILE, TINGGI_HUD);
         g.setColor(Color.WHITE);
         g.setFont(new Font(Font.MONOSPACED, Font.BOLD, 13));
-        String teks = "Nyawa: " + s.lives()
-                + "   Skor: " + s.score()
-                + "   Waktu: " + s.remainingSeconds()
+        int yIkon = yAtas + (TINGGI_HUD - UKURAN_IKON) / 2;
+        for (int i = 0; i < s.lives(); i++) {
+            g.drawImage(ikonHati, 10 + i * (UKURAN_IKON + 2), yIkon, UKURAN_IKON, UKURAN_IKON, null);
+        }
+        g.drawImage(ikonTimer, 150, yIkon, UKURAN_IKON, UKURAN_IKON, null);
+        g.drawString(String.valueOf(s.remainingSeconds()), 178, yAtas + 25);
+        String teks = "Skor: " + s.score()
                 + "   Bomb: " + s.activeBombs() + "/" + s.bombCapacity()
                 + "   Range: " + s.blastRange()
                 + "   Jenis: " + s.selectedBombType();
-        g.drawString(teks, 10, yAtas + 25);
+        g.drawString(teks, 225, yAtas + 25);
         if (!pesan.isEmpty()) {
             g.setColor(Color.YELLOW);
             g.drawString(pesan, 10, yAtas - 10);
@@ -317,7 +331,8 @@ public class GuiRenderer implements Renderer {
         g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 18));
         for (int i = 0; i < semua.length; i++) {
             int y = 135 + i * 62;
-            g.drawImage(tombol, (lebar - 240) / 2, y, 240, 56, null);
+            BufferedImage gambarTombol = (i == nomorTerpilih) ? tombolTerpilih : tombol;
+            g.drawImage(gambarTombol, (lebar - 240) / 2, y, 240, 56, null);
             g.setColor(new Color(60, 30, 10));
             tulisTengah(g, (i + 1) + ". " + semua[i].getLabel(), lebar, y + 34);
         }
