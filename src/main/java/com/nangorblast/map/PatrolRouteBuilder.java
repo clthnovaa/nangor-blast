@@ -17,7 +17,7 @@ import com.nangorblast.util.Position;
 
 public class PatrolRouteBuilder {
     private static final int JARAK_MAKS = 4;
-    private static final String BISA_DILEWATI = ".PEr";
+    private static final String BISA_DILEWATI = ".PE+fsrh";
 
     private final List<String> baris;
 
