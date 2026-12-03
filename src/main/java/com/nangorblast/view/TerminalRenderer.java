@@ -1,11 +1,12 @@
 package com.nangorblast.view;
 
+import java.io.IOException;
+import java.util.logging.Logger;
+
 import com.googlecode.lanterna.TextColor;
 import com.googlecode.lanterna.graphics.TextGraphics;
 import com.googlecode.lanterna.screen.Screen;
 import com.nangorblast.core.GameState;
-import java.io.IOException;
-import java.util.logging.Logger;
 
 public class TerminalRenderer implements  Renderer {
     private static final Logger log = Logger.getLogger(TerminalRenderer.class.getName());
@@ -54,11 +55,25 @@ public class TerminalRenderer implements  Renderer {
         }
     }
 
+        /** Nyawa Draco, atau kabar portal terbuka kalau semua musuh sudah kalah. */
+    private static String infoTujuan(GameSnapshot snapshot) {
+        if (snapshot.musuh().isEmpty()) {
+            return "   Portal X is open!";
+        }
+        for (GameSnapshot.Musuh m : snapshot.musuh()) {
+            if (m.sprite().name().startsWith("BOSS")) {
+                return "   Draco: " + m.nyawa() + "/" + m.nyawaMaks();
+            }
+        }
+        return "   Draco: defeated";
+    }
+
     private void drawHud(TextGraphics tg, GameSnapshot snapshot) {
         int y = snapshot.grid().length + 1;
         tg.putString(0, y, "Nyawa: " + snapshot.lives()
                 + "   Skor: " + snapshot.score()
-                + "   Waktu: " + snapshot.remainingSeconds() + " dtk");
+                + "   Waktu: " + snapshot.remainingSeconds() + " dtk"
+                + infoTujuan(snapshot));
         tg.putString(0, y + 1, "Bomb: " + snapshot.activeBombs() + "/" + snapshot.bombCapacity()
                 + "   Range: " + snapshot.blastRange()
                 + "   Jenis: " + snapshot.selectedBombType());

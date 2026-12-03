@@ -266,6 +266,10 @@ public class GuiRenderer implements Renderer {
                     playerY = y;
                     continue;
                 }
+                if (sprite == Sprite.EXIT) {
+                    gambarPortal(g, x * TILE, y * TILE, s.musuh().isEmpty(), sekarang);
+                    continue;
+                }
                 if (sprite == Sprite.EXPLOSION) {
                     int petak = y * grid[y].length + x;
                     petakLedakan.add(petak);
@@ -341,8 +345,55 @@ public class GuiRenderer implements Renderer {
             int lebar = (int) (TILE * (1 + napas));
             int tinggi = (int) (TILE * (1 - napas));
             g.drawImage(img, (int) pos[0] + (TILE - lebar) / 2, (int) pos[1] + TILE - tinggi, lebar, tinggi, null);
+            if (m.sprite().name().startsWith("BOSS")) {
+                gambarNyawaBoss(g, m, (int) pos[0], (int) pos[1], sekarang);
+            }
         }
         geserMusuh.keySet().retainAll(masihHidup); // musuh yang mati tidak perlu diingat lagi
+    }
+
+
+    /** Bar nyawa Draco di atas kepalanya: 1 kotak = 1 nyawa, berubah oranye saat fase 2. */
+    private void gambarNyawaBoss(Graphics2D g, GameSnapshot.Musuh m, int px, int py, long sekarang) {
+        int lebarKotak = 5;
+        int lebarBar = m.nyawaMaks() * (lebarKotak + 1) - 1;
+        int x0 = px + (TILE - lebarBar) / 2;
+        int y0 = py - 8;
+        g.setColor(new Color(0, 0, 0, 170));
+        g.fillRect(x0 - 2, y0 - 2, lebarBar + 4, 9);
+        boolean fase2 = m.nyawa() <= GameConfig.DRACO_PHASE2_HEALTH_THRESHOLD;
+        for (int i = 0; i < m.nyawaMaks(); i++) {
+            if (i < m.nyawa()) {
+                g.setColor(fase2 ? new Color(255, 140, 40) : new Color(90, 220, 90));
+            } else {
+                g.setColor(new Color(70, 70, 70));
+            }
+            g.fillRect(x0 + i * (lebarKotak + 1), y0, lebarKotak, 5);
+        }
+        if (m.sprite() == Sprite.BOSS_VULNERABLE && (sekarang / 250) % 2 == 0) {
+            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
+            g.setColor(Color.YELLOW);
+            int lebarTeks = g.getFontMetrics().stringWidth("VULNERABLE!");
+            g.drawString("VULNERABLE!", px + (TILE - lebarTeks) / 2, y0 - 4);
+        }
+    }
+
+    /** Portal keluar: redup selama masih ada musuh, menyala berdenyut setelah semua musuh kalah. */
+    private void gambarPortal(Graphics2D g, int px, int py, boolean terbuka, long sekarang) {
+        BufferedImage img = gambar.get(Sprite.EXIT);
+        Composite asli = g.getComposite();
+        if (terbuka) {
+            float cahaya = (float) (0.5 + 0.3 * Math.sin(sekarang / 150.0));
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, cahaya));
+            g.setColor(new Color(120, 255, 160));
+            g.fillOval(px - 8, py - 8, TILE + 16, TILE + 16);
+            g.setComposite(asli);
+            g.drawImage(img, px, py, TILE, TILE, null);
+        } else {
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.45f));
+            g.drawImage(img, px, py, TILE, TILE, null);
+            g.setComposite(asli);
+        }
     }
 
     private static boolean isMusuh(Sprite sprite) {
@@ -427,6 +478,12 @@ public class GuiRenderer implements Renderer {
         gambarIkonDanTeks(g, gambar.get(Sprite.POWERUP_FIRE_UP), String.valueOf(s.blastRange()), 410, yIkon, yTeks);
         Sprite jenisBomb = GameSnapshot.spriteDariBomb(s.selectedBombType());
         gambarIkonDanTeks(g, gambar.get(jenisBomb), s.selectedBombType().name(), 470, yIkon, yTeks);
+        if (s.musuh().isEmpty()) {
+            g.setColor(new Color(0, 0, 0, 160));
+            g.fillRoundRect(lebar / 2 - 200, yAtas - 32, 400, 26, 12, 12);
+            g.setColor(new Color(140, 255, 150));
+            tulisTengah(g, "All enemies defeated! Enter the portal to win", lebar, yAtas - 14);
+        }
         if (!pesan.isEmpty()) {
             g.setColor(Color.BLACK);
             g.drawString(pesan, 11, yAtas - 9);
@@ -458,7 +515,7 @@ public class GuiRenderer implements Renderer {
         }
         g.setColor(Color.WHITE);
         g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
-        tulisTengah(g, "Tekan 1-" + pilihan.length + " atau P untuk lanjut", lebar, tinggiMap / 2 + 150);
+        tulisTengah(g, "Press 1-" + pilihan.length + " or P to resume", lebar, tinggiMap / 2 + 150);
     }
 
     /** Layar baru muncul dari gelap ke terang selama {@link #DURASI_FADE_MS}. */

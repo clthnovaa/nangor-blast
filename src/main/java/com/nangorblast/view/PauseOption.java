@@ -1,9 +1,9 @@
 package com.nangorblast.view;
 
 public enum PauseOption {
-    RESUME("Lanjutkan"),
-    RESTART("Ulangi dari awal"),
-    MAIN_MENU("Kembali ke menu utama");
+    RESUME("Resume"),
+    RESTART("Restart"),
+    MAIN_MENU("Main Menu");
 
     private final String label;
 
