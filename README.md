@@ -71,13 +71,13 @@ Status: ✅ selesai · 🚧 dikerjakan · ⬜ belum
 
 | Kode | Fitur | Status |
 |---|---|---|
-| F00 | Inisialisasi permainan, validasi map, restart | 🚧 |
+| F00 | Inisialisasi permainan, validasi map, restart | ✅ |
 | F01 | Player: gerak, nyawa, respawn, interaksi bomb | ✅ |
 | F02 | Bomb: Normal, Pumped, Remote | ✅ |
 | F03 | Explosion & chain reaction | ✅ |
 | F04 | Block: Indestructible, Destructible, Reinforced | ✅ |
 | F05 | Enemy: Patrol, Chase, Boss Draco | ✅ |
-| F06 | Power-Up | 🚧 |
+| F06 | Power-Up | ✅ |
 | F07 | Map Green Garden | ✅ |
 | F08 | Score | ✅ |
 | F09 | Game flow: menu, state, proses paralel, game over, pause | ✅ |

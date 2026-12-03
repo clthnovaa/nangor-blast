@@ -43,11 +43,11 @@ public class GuiRenderer implements Renderer {
     private static final long JEDA_GAME_OVER_MS = 500;
     private static final long JEDA_KEDIP_MS = 150;
     private static final int UKURAN_IKON = 24;
-    private int tujuanX = -1;
-    private int tujuanY = -1;
-    private double asalPx;
-    private double asalPy;
-    private long mulaiGeser;
+    private static final long GESER_MAKS_PLAYER_MS = 400;
+    private static final int JEDA_GERAK_MS = 50;
+    private static final String TOMBOL_GERAK = "wasd";
+    private final Geser geserPlayer = new Geser();
+    private volatile char tombolDitahan = 0;
 
     private static final String[] INFO_MAP_MAKER = {
         "=== MAP MAKER ===",
@@ -64,7 +64,6 @@ public class GuiRenderer implements Renderer {
         "",
         "Tekan tombol apa saja untuk kembali ke menu."
     };
-    
     private enum Layar { MENU, CARA_MAIN, MAIN, GAME_OVER }
 
     private final BlockingQueue<Character> tombolLayar = new LinkedBlockingQueue<>();
@@ -123,10 +122,24 @@ public class GuiRenderer implements Renderer {
             frame.addKeyListener(new KeyAdapter() {
                 @Override
                 public void keyPressed(KeyEvent e) {
-                    if (layar == Layar.MAIN) {
-                        input.submit(input.commandFor(e.getKeyChar()));
+                                        if (layar == Layar.MAIN) {
+                        char k = Character.toLowerCase(e.getKeyChar());
+                        if (TOMBOL_GERAK.indexOf(k) >= 0) {
+                            if (k == tombolDitahan) {
+                                return; // pengulangan otomatis dari Windows, sudah ditangani timer
+                            }
+                            tombolDitahan = k;
+                        }
+                        input.submit(input.commandFor(k));
                     } else {
                         tombolLayar.offer(e.getKeyChar());
+                    }
+                }
+
+                @Override
+                public void keyReleased(KeyEvent e) {
+                    if (Character.toLowerCase(e.getKeyChar()) == tombolDitahan) {
+                        tombolDitahan = 0;
                     }
                 }
             });
@@ -136,6 +149,7 @@ public class GuiRenderer implements Renderer {
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
             new Timer(16, e -> panel.repaint()).start();
+            new Timer(JEDA_GERAK_MS, e -> kirimGerakDitahan()).start();            
         });
     }
 
@@ -177,6 +191,7 @@ public class GuiRenderer implements Renderer {
             // buang perintah sisa dari permainan sebelumnya
         }
         snapshot = null;
+        tombolDitahan = 0;
         layar = Layar.MAIN;
     }
 
@@ -187,6 +202,14 @@ public class GuiRenderer implements Renderer {
         Thread.sleep(JEDA_GAME_OVER_MS);
         tombolLayar.clear();
         tombolLayar.take();
+    }
+
+    /** Dipanggil timer tiap 50 ms: selama tombol gerak ditahan, perintah gerak terus dikirim. */
+    private void kirimGerakDitahan() {
+        char k = tombolDitahan;
+        if (layar == Layar.MAIN && k != 0) {
+            input.submit(input.commandFor(k));
+        }
     }
 
     @Override
@@ -261,26 +284,10 @@ public class GuiRenderer implements Renderer {
     }
 
     private void gambarPlayerHalus(Graphics2D g, GameSnapshot s, int tileX, int tileY, long sekarang, boolean kedipMati) {
-        if (tileX != tujuanX || tileY != tujuanY) {
-            boolean tetangga = Math.abs(tileX - tujuanX) + Math.abs(tileY - tujuanY) == 1;
-            if (tetangga) {
-                double t = Math.min(1.0, (sekarang - mulaiGeser) / (double) DURASI_GESER_MS);
-                asalPx = asalPx + (tujuanX * TILE - asalPx) * t;
-                asalPy = asalPy + (tujuanY * TILE - asalPy) * t;
-            } else {
-                asalPx = tileX * TILE;
-                asalPy = tileY * TILE;
-            }
-            tujuanX = tileX;
-            tujuanY = tileY;
-            mulaiGeser = sekarang;
-        }
-        double t = Math.min(1.0, (sekarang - mulaiGeser) / (double) DURASI_GESER_MS);
-        double px = asalPx + (tujuanX * TILE - asalPx) * t;
-        double py = asalPy + (tujuanY * TILE - asalPy) * t;
-        gambarBayangan(g, px, py);
+        double[] pos = geserPlayer.posisi(tileX, tileY, sekarang, GESER_MAKS_PLAYER_MS);
+        gambarBayangan(g, pos[0], pos[1]);
         if (!kedipMati) {
-            g.drawImage(gambarPlayerSesuaiArah(s), (int) px, (int) py, TILE, TILE, null);
+            g.drawImage(gambarPlayerSesuaiArah(s), (int) pos[0], (int) pos[1], TILE, TILE, null);
         }
     }
 
@@ -458,6 +465,49 @@ public class GuiRenderer implements Renderer {
         } catch (IOException e) {
             log.warning("Gagal membaca " + nama + ".png: " + e.getMessage());
             return null;
+        }
+    }
+
+    /**
+     * Menghitung posisi gambar yang meluncur halus dari petak lama ke petak baru.
+     * Dipakai player dan setiap musuh (satu objek Geser per musuh).
+     */
+    private static final class Geser {
+        private double asalPx;
+        private double asalPy;
+        private int tujuanX = -1;
+        private int tujuanY = -1;
+        private long mulai;
+        private long durasi = DURASI_GESER_MS;
+
+        /**
+         * @param durasiMaks kalau jarak antarlangkah lebih lama dari ini, objek dianggap baru mulai jalan
+         * @return posisi piksel {x, y} saat ini
+         */
+        double[] posisi(int tileX, int tileY, long sekarang, long durasiMaks) {
+            if (tileX != tujuanX || tileY != tujuanY) {
+                boolean tetangga = Math.abs(tileX - tujuanX) + Math.abs(tileY - tujuanY) == 1;
+                if (tetangga) {
+                    double[] kini = hitung(sekarang);
+                    asalPx = kini[0];
+                    asalPy = kini[1];
+                    // jalan terus: lama geser = jarak waktu antarlangkah, jadi tidak ada jeda diam
+                    long jarak = sekarang - mulai;
+                    durasi = jarak <= durasiMaks ? Math.max(1, jarak) : DURASI_GESER_MS;
+                } else {
+                    asalPx = tileX * TILE;
+                    asalPy = tileY * TILE;
+                }
+                tujuanX = tileX;
+                tujuanY = tileY;
+                mulai = sekarang;
+            }
+            return hitung(sekarang);
+        }
+
+        private double[] hitung(long sekarang) {
+            double t = Math.min(1.0, (sekarang - mulai) / (double) durasi);
+            return new double[] {asalPx + (tujuanX * TILE - asalPx) * t, asalPy + (tujuanY * TILE - asalPy) * t};
         }
     }
 }
