@@ -32,13 +32,15 @@ make test # jalankan unit test
 make clean # hapus hasil build
 ```
 
-Tanpa `make` (Windows):
+Tanpa `make` (Windows PowerShell; `make` biasanya belum terpasang di Windows):
 
-```bat
-gradlew.bat build installDist
-build\install\nangor-blast\bin\nangor-blast.bat
-build\install\nangor-blast\bin\nangor-blast.bat --gui
+```powershell
+.\gradlew.bat build installDist
+.\build\install\nangor-blast\bin\nangor-blast.bat
+.\build\install\nangor-blast\bin\nangor-blast.bat --gui
 ```
+
+Di CMD, hapus `.\` di depan perintah.
 
 Tanpa `make` (macOS / Linux):
 
@@ -59,11 +61,36 @@ sh gradlew build installDist
 | `B` | Pasang bomb |
 | `E` | Ganti jenis bomb (Normal → Pumped → Remote*) |
 | `Q` | Ledakkan semua Remote Bomb* |
+| Jalan ke arah bomb | Tendang bomb (Bomb Kick) |
 | `P` | Pause / lanjut |
-| `1` `2` `3` | Saat pause: Lanjutkan / Ulangi dari awal / Kembali ke menu utama |
+| `1` `2` `3` | Saat pause: Resume / Restart / Main Menu |
 | `1`–`5` | Memilih menu utama |
 
 \* Remote Bomb tersedia setelah mengambil power-up Remote Detonator (`r`).
+
+## Cara Menang
+
+1. Kalahkan **5 musuh biasa** (Patrol dan Chase) dan **boss Draco**.
+2. Setelah semua musuh kalah, portal **X** menyala. Masuk ke portal sebelum waktu (300 detik) habis.
+
+Draco hanya bisa dilukai saat **rentan**, yaitu 4 detik pertama setelah ia selesai menyerang (kecuali setelah Wing Gust).
+Di mode GUI, sisa nyawa Draco tampil sebagai bar di atas kepalanya (oranye saat fase 2) dan
+tulisan **VULNERABLE!** muncul saat ia bisa diserang. Di mode terminal, sisa nyawanya tampil di HUD
+(`Draco: 8/8`).
+
+## Map Maker (Bonus B03)
+
+Hanya di mode terminal. Pilih **menu 3** untuk membuat map, lalu **menu 4** untuk memainkannya.
+Map disimpan sebagai file teks di folder `custom_maps/`.
+
+| Tombol | Aksi |
+|---|---|
+| Panah | Gerak kursor |
+| Simbol (`#` `.` `D` `R` `P` `E` `B` `X` `+` `f` `s` `r` `h`) | Taruh isi petak |
+| `Spasi` / `Backspace` | Hapus isi petak |
+| `V` | Cek map valid (aturan sama dengan map bawaan) |
+| `W` / `O` / `N` | Simpan / buka / map baru |
+| `Q` | Keluar ke menu utama |
 
 ## Daftar Fitur
 
@@ -88,7 +115,8 @@ Status: ✅ selesai · 🚧 dikerjakan · ⬜ belum
 
 ## Design Pattern
 Arsitektur keseluruhan memakai **MVC**: model di package `entity`, `map`, `core`; tampilan di `view`;
-input di `controller`. Di dalamnya ada 5 design pattern:
+input di `controller`. View tidak membaca objek model langsung, tetapi salinan datanya (`GameSnapshot`).
+Di dalamnya ada 5 design pattern:
 
 | Pattern | Class | Kenapa dipakai |
 |---|---|---|
@@ -110,10 +138,12 @@ power-up, ledakan, menu) dibuat dengan **ChatGPT (AI-generated)** oleh Anggota 2
 ├── src/main/resources/assets/  gambar untuk mode GUI
 ├── src/test/java/   unit test
 ├── config/          file konfigurasi yang dimuat program (mis. map)
-├── doc/             dokumen PDF (pembagian tugas, class diagram, buklet)
+├── doc/             dokumen PDF (pembagian tugas, class diagram, buklet, log activity)
 ├── build.gradle.kts pengaturan build Gradle & library
 ├── gradlew          Gradle Wrapper (gradlew.bat untuk Windows)
 ├── Makefile         singkatan perintah build & run
+├── custom_maps/     map buatan Map Maker (dibuat otomatis saat menyimpan map)
+├── logs/            log permainan game.log (dibuat otomatis saat game jalan)
 ├── context.md       rencana proyek & aturan kode kelompok
 └── README.md
 ```
