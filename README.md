@@ -73,8 +73,8 @@ sh gradlew build installDist
 1. Kalahkan **5 musuh biasa** (Patrol dan Chase) dan **boss Draco**.
 2. Setelah semua musuh kalah, portal **X** menyala. Masuk ke portal sebelum waktu (300 detik) habis.
 
-Draco hanya bisa dilukai saat **rentan**, yaitu 4 detik pertama setelah ia selesai memakai Fire Breath
-atau Swoop. Di mode GUI, sisa nyawa Draco tampil sebagai bar di atas kepalanya (oranye saat fase 2) dan
+Draco hanya bisa dilukai saat **rentan**, yaitu 4 detik pertama setelah ia selesai menyerang (kecuali setelah Wing Gust).
+Di mode GUI, sisa nyawa Draco tampil sebagai bar di atas kepalanya (oranye saat fase 2) dan
 tulisan **VULNERABLE!** muncul saat ia bisa diserang. Di mode terminal, sisa nyawanya tampil di HUD
 (`Draco: 8/8`).
 
